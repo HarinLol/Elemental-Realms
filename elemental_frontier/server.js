@@ -14,18 +14,18 @@ const WORLD = { width: 2400, height: 1600 };
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
 const MONSTER_SEEDS = [
-  ['m1','Moss Slime','slime',780,500,55,8,22],
-  ['m2','Moss Slime','slime',900,700,55,8,22],
-  ['m3','Wildfang','wolf',1120,440,95,14,38],
-  ['m4','Wildfang','wolf',1320,650,95,14,38],
-  ['m5','Stoneback','golem',1540,900,180,23,65],
-  ['m6','Stoneback','golem',1800,760,180,23,65],
-  ['m7','Glimmer Wisp','wisp',1980,420,250,32,90],
-  ['m8','Glimmer Wisp','wisp',2050,1120,250,32,90],
-  ['m9','Ancient Treant','boss',1570,1280,650,58,220],
-  ['m10','Cave Brute','golem',460,1120,180,23,65],
-  ['m11','Wildfang','wolf',650,1320,95,14,38],
-  ['m12','Moss Slime','slime',1180,1120,55,8,22]
+  ['m1','Moss Slime','slime',780,500,110,9,28],
+  ['m2','Moss Slime','slime',900,700,110,9,28],
+  ['m3','Wildfang','wolf',1120,440,220,15,45],
+  ['m4','Wildfang','wolf',1320,650,220,15,45],
+  ['m5','Stoneback','golem',1540,900,420,24,70],
+  ['m6','Stoneback','golem',1800,760,420,24,70],
+  ['m7','Glimmer Wisp','wisp',1980,420,650,32,100],
+  ['m8','Glimmer Wisp','wisp',2050,1120,650,32,100],
+  ['m9','Ancient Treant','boss',1570,1280,2600,54,350],
+  ['m10','Cave Brute','brute',460,1120,520,27,85],
+  ['m11','Wildfang','wolf',650,1320,220,15,45],
+  ['m12','Moss Slime','slime',1180,1120,110,9,28]
 ];
 function freshMonsters() {
   return MONSTER_SEEDS.map(([id,name,type,x,y,maxHp,damage,coins]) => ({

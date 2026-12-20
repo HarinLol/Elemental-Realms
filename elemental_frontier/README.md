@@ -28,6 +28,13 @@ Online mode lets connected players see each other's avatars and positions, use t
 
 The server listens on the `PORT` environment variable (or port 3000 by default). It serves `index.html` and the WebSocket endpoint from the same host.
 
+## Visual and audio upgrades
+
+- The mobile minimap is positioned above the touch-control area.
+- Monsters have larger silhouettes, animated idle poses, hit flashes, health bars, and telegraphed attacks.
+- Attacks and skills use elemental impact effects, camera shake, and synthesized Web Audio sound effects.
+- Sound can be switched on/off from the in-game menu. Audio starts after the first player interaction to respect browser autoplay rules.
+
 ## Controls
 
 - Move: `WASD` or arrow keys. On phones, use the left joystick.
