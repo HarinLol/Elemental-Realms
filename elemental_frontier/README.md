@@ -12,7 +12,7 @@ The solo version works without the server. It has local monsters, rewards, shops
 
 ## Run the online version
 
-Online mode lets connected players see each other's avatars and positions, use the shared chat, and fight the same monsters with shared monster health.
+Online mode lets connected players see each other's avatars and positions, use the shared chat, see each other move and attack, and fight the same monsters with shared health. Monster rewards are granted to everyone who contributed and nearby allies when the monster is defeated.
 
 1. Install Node.js 20 or newer on a computer or server.
 2. In this folder, run:
@@ -40,7 +40,6 @@ The server listens on the `PORT` environment variable (or port 3000 by default).
 - Move: `WASD` or arrow keys. On phones, use the left joystick.
 - Basic attack: `Space` or Attack.
 - Element skill: `Q` or Skill.
-- Dash: `Shift` or Dash.
 - Interact: `E` or Interact.
 - Health potion: `H` (also available from the menu).
 
@@ -56,5 +55,5 @@ The server listens on the `PORT` environment variable (or port 3000 by default).
 ## Notes
 
 - Save data is stored in the browser's local storage. It does not automatically sync between devices.
-- The online server syncs player presence, chat, and monster health/rewards. Character progression is currently stored locally in each player's browser.
-- This is a playable first version. It does not yet include account login, cloud saves, party matchmaking, or anti-cheat protections.
+- The online server syncs player appearance and movement, combat animations, chat, shared monster health, and co-op rewards. Character progression is currently stored locally in each player's browser.
+- This is a playable first version. It does not yet include account login, cloud saves, invite-only party matchmaking, or anti-cheat protections. All players who open the same Render URL join the same shared frontier.

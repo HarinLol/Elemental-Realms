@@ -35,6 +35,7 @@ function freshMonsters() {
 let monsters = freshMonsters();
 const clients = new Map();
 const players = new Map();
+const monsterContributors = new Map();
 
 function safeText(value, max = 18) {
   return String(value || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, max) || 'Adventurer';
@@ -119,19 +120,35 @@ function handleMessage(client, text) {
     if (now - client[key] < cooldown) return;
     client[key] = now;
     const ids = Array.isArray(msg.targets) ? msg.targets.slice(0, (isSkill ? 6 : 1)) : [msg.targetId];
+    const hitTargets = [];
     for (const targetId of ids) {
       const mob = monsters.find(m => m.id === targetId && m.alive);
       if (!mob) continue;
-      if (Math.hypot(player.x - mob.x, player.y - mob.y) > (isSkill ? 230 : 112)) continue;
+      if (Math.hypot(player.x - mob.x, player.y - mob.y) > (isSkill ? 230 : 145)) continue;
       const requested = Number(msg.damage) || 8;
       const damage = Math.max(1, Math.min(isSkill ? 240 : 120, requested));
       mob.hp = Math.max(0, mob.hp - damage);
+      if (!monsterContributors.has(mob.id)) monsterContributors.set(mob.id, new Set());
+      monsterContributors.get(mob.id).add(client.id);
+      hitTargets.push(mob.id);
       if (mob.hp <= 0) {
         mob.alive = false;
         mob.respawnAt = now + 12000;
-        send(client, { type: 'reward', monsterId: mob.id, coins: mob.coins, xp: Math.max(100, mob.damage * 14) + Math.floor((player.level || 1) * 3), elementXp: 1 });
+        // Reward everyone who helped, plus nearby allies fighting alongside them.
+        const recipients = new Set(monsterContributors.get(mob.id) || []);
+        for (const [pid, teammate] of players) {
+          if (Math.hypot(teammate.x - mob.x, teammate.y - mob.y) <= 520) recipients.add(pid);
+        }
+        const xp = Math.max(100, mob.damage * 14) + Math.floor((player.level || 1) * 3);
+        for (const pid of recipients) {
+          const recipient = clients.get(pid);
+          if (recipient) send(recipient, { type: 'reward', monsterId: mob.id, coins: mob.coins, xp, elementXp: 1, shared: true });
+        }
       }
       broadcast({ type: 'monsterUpdate', monster: mob });
+    }
+    if (hitTargets.length) {
+      broadcast({ type: 'combat', playerId: client.id, targets: hitTargets, attackType: msg.type, element: player.element, facing: player.facing || 1 }, client.id);
     }
     return;
   }
@@ -192,10 +209,11 @@ setInterval(() => {
   for (const mob of monsters) {
     if (!mob.alive && mob.respawnAt && now >= mob.respawnAt) {
       mob.hp = mob.maxHp; mob.alive = true; mob.respawnAt = 0;
+      monsterContributors.delete(mob.id);
       broadcast({ type: 'monsterUpdate', monster: mob });
     }
   }
   if (players.size) broadcast({ type: 'players', players: [...players.values()].map(publicPlayer) });
-}, 120);
+}, 80);
 
 server.listen(PORT, HOST, () => console.log(`Elemental Frontier running at http://localhost:${PORT}`));
