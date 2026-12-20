@@ -1,0 +1,201 @@
+'use strict';
+
+// Tiny RFC 6455 WebSocket implementation using Node's built-ins only.
+// This keeps the project dependency-free, so `npm install` is not needed.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const PORT = Number(process.env.PORT || 3000);
+const HOST = '0.0.0.0';
+const ROOT = __dirname;
+const WORLD = { width: 2400, height: 1600 };
+const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+
+const MONSTER_SEEDS = [
+  ['m1','Moss Slime','slime',780,500,55,8,22],
+  ['m2','Moss Slime','slime',900,700,55,8,22],
+  ['m3','Wildfang','wolf',1120,440,95,14,38],
+  ['m4','Wildfang','wolf',1320,650,95,14,38],
+  ['m5','Stoneback','golem',1540,900,180,23,65],
+  ['m6','Stoneback','golem',1800,760,180,23,65],
+  ['m7','Glimmer Wisp','wisp',1980,420,250,32,90],
+  ['m8','Glimmer Wisp','wisp',2050,1120,250,32,90],
+  ['m9','Ancient Treant','boss',1570,1280,650,58,220],
+  ['m10','Cave Brute','golem',460,1120,180,23,65],
+  ['m11','Wildfang','wolf',650,1320,95,14,38],
+  ['m12','Moss Slime','slime',1180,1120,55,8,22]
+];
+function freshMonsters() {
+  return MONSTER_SEEDS.map(([id,name,type,x,y,maxHp,damage,coins]) => ({
+    id, name, type, x, y, maxHp, hp: maxHp, damage, coins, alive: true, respawnAt: 0
+  }));
+}
+let monsters = freshMonsters();
+const clients = new Map();
+const players = new Map();
+
+function safeText(value, max = 18) {
+  return String(value || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, max) || 'Adventurer';
+}
+function sendFrame(socket, opcode, payload) {
+  if (socket.destroyed || !socket.writable) return;
+  const body = Buffer.isBuffer(payload) ? payload : Buffer.from(payload);
+  let header;
+  if (body.length < 126) {
+    header = Buffer.from([0x80 | opcode, body.length]);
+  } else if (body.length < 65536) {
+    header = Buffer.alloc(4); header[0] = 0x80 | opcode; header[1] = 126; header.writeUInt16BE(body.length, 2);
+  } else {
+    header = Buffer.alloc(10); header[0] = 0x80 | opcode; header[1] = 127; header.writeBigUInt64BE(BigInt(body.length), 2);
+  }
+  socket.write(Buffer.concat([header, body]));
+}
+function send(client, data) {
+  sendFrame(client.socket, 0x1, JSON.stringify(data));
+}
+function broadcast(data, exceptId = null) {
+  for (const [id, client] of clients) if (id !== exceptId) send(client, data);
+}
+function publicPlayer(p) {
+  return { id: p.id, name: p.name, x: p.x, y: p.y, skin: p.skin, outfit: p.outfit, element: p.element, facing: p.facing || 1 };
+}
+function removeClient(client) {
+  const id = client.id;
+  clients.delete(id);
+  players.delete(id);
+  broadcast({ type: 'playerLeft', id });
+}
+function handleMessage(client, text) {
+  let msg;
+  try { msg = JSON.parse(text); } catch { return; }
+  if (!msg || typeof msg.type !== 'string') return;
+
+  if (msg.type === 'join') {
+    const p = {
+      id: client.id,
+      name: safeText(msg.name),
+      x: Math.max(40, Math.min(WORLD.width - 40, Number(msg.x) || 600)),
+      y: Math.max(40, Math.min(WORLD.height - 40, Number(msg.y) || 650)),
+      skin: String(msg.skin || '#e8b98e').slice(0, 20),
+      outfit: String(msg.outfit || '#5b8ee6').slice(0, 20),
+      element: safeText(msg.element, 14),
+      level: Math.max(1, Number(msg.level) || 1),
+      facing: 1
+    };
+    players.set(client.id, p);
+    send(client, { type: 'welcome', id: client.id, world: WORLD, monsters, players: [...players.values()].filter(other => other.id !== client.id).map(publicPlayer) });
+    broadcast({ type: 'playerJoined', player: publicPlayer(p) }, client.id);
+    return;
+  }
+
+  const player = players.get(client.id);
+  if (!player) return;
+  if (msg.type === 'profile') {
+    player.name = safeText(msg.name);
+    player.skin = String(msg.skin || player.skin).slice(0, 20);
+    player.outfit = String(msg.outfit || player.outfit).slice(0, 20);
+    player.element = safeText(msg.element, 14);
+    if (Number.isFinite(Number(msg.level))) player.level = Math.max(1, Math.floor(Number(msg.level)));
+    broadcast({ type: 'playerJoined', player: publicPlayer(player) }, client.id);
+    return;
+  }
+  if (msg.type === 'move') {
+    const x = Number(msg.x), y = Number(msg.y);
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+      player.x = Math.max(24, Math.min(WORLD.width - 24, x));
+      player.y = Math.max(24, Math.min(WORLD.height - 24, y));
+      player.facing = Number(msg.facing) < 0 ? -1 : 1;
+      if (Number.isFinite(Number(msg.level))) player.level = Math.max(1, Math.floor(Number(msg.level)));
+    }
+    return;
+  }
+  if (msg.type === 'attack' || msg.type === 'skill') {
+    const now = Date.now();
+    const isSkill = msg.type === 'skill';
+    const cooldown = isSkill ? 2200 : 380;
+    const key = isSkill ? '_lastSkill' : '_lastAttack';
+    if (now - client[key] < cooldown) return;
+    client[key] = now;
+    const ids = Array.isArray(msg.targets) ? msg.targets.slice(0, (isSkill ? 6 : 1)) : [msg.targetId];
+    for (const targetId of ids) {
+      const mob = monsters.find(m => m.id === targetId && m.alive);
+      if (!mob) continue;
+      if (Math.hypot(player.x - mob.x, player.y - mob.y) > (isSkill ? 230 : 112)) continue;
+      const requested = Number(msg.damage) || 8;
+      const damage = Math.max(1, Math.min(isSkill ? 240 : 120, requested));
+      mob.hp = Math.max(0, mob.hp - damage);
+      if (mob.hp <= 0) {
+        mob.alive = false;
+        mob.respawnAt = now + 12000;
+        send(client, { type: 'reward', monsterId: mob.id, coins: mob.coins, xp: Math.max(100, mob.damage * 14) + Math.floor((player.level || 1) * 3), elementXp: 1 });
+      }
+      broadcast({ type: 'monsterUpdate', monster: mob });
+    }
+    return;
+  }
+  if (msg.type === 'chat') {
+    const text = safeText(msg.text, 100);
+    if (text) broadcast({ type: 'chat', playerId: client.id, name: player.name, text, at: Date.now() });
+  }
+}
+function consumeFrames(client, chunk) {
+  client.buffer = Buffer.concat([client.buffer, chunk]);
+  while (client.buffer.length >= 2) {
+    const first = client.buffer[0], second = client.buffer[1];
+    const opcode = first & 0x0f, masked = (second & 0x80) !== 0;
+    let length = second & 0x7f, offset = 2;
+    if (length === 126) { if (client.buffer.length < 4) return; length = client.buffer.readUInt16BE(2); offset = 4; }
+    else if (length === 127) { if (client.buffer.length < 10) return; const big = client.buffer.readBigUInt64BE(2); if (big > 1024n * 1024n) return client.socket.destroy(); length = Number(big); offset = 10; }
+    const maskBytes = masked ? 4 : 0;
+    if (client.buffer.length < offset + maskBytes + length) return;
+    let payload = client.buffer.subarray(offset + maskBytes, offset + maskBytes + length);
+    if (masked) { const mask = client.buffer.subarray(offset, offset + 4); payload = Buffer.from(payload); for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i % 4]; }
+    client.buffer = client.buffer.subarray(offset + maskBytes + length);
+    if (opcode === 0x8) { sendFrame(client.socket, 0x8, payload); client.socket.end(); return; }
+    if (opcode === 0x9) { sendFrame(client.socket, 0xA, payload); continue; }
+    if (opcode === 0x1) handleMessage(client, payload.toString('utf8'));
+  }
+}
+
+const server = http.createServer((req, res) => {
+  const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  const requested = urlPath === '/' ? '/index.html' : urlPath;
+  const filePath = path.normalize(path.join(ROOT, requested));
+  if (!filePath.startsWith(ROOT + path.sep) && filePath !== ROOT) { res.writeHead(403); return res.end('Forbidden'); }
+  fs.readFile(filePath, (err, content) => {
+    if (err) { res.writeHead(404); return res.end('Not found'); }
+    const ext = path.extname(filePath).toLowerCase();
+    const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.json':'application/json' };
+    res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    res.end(content);
+  });
+});
+
+server.on('upgrade', (req, socket) => {
+  const key = req.headers['sec-websocket-key'];
+  if (!key || req.headers.upgrade?.toLowerCase() !== 'websocket') { socket.destroy(); return; }
+  const accept = crypto.createHash('sha1').update(key + GUID).digest('base64');
+  socket.write('HTTP/1.1 101 Switching Protocols\r\n' +
+    'Upgrade: websocket\r\nConnection: Upgrade\r\n' +
+    `Sec-WebSocket-Accept: ${accept}\r\n\r\n`);
+  const client = { id: crypto.randomBytes(5).toString('hex'), socket, buffer: Buffer.alloc(0), _lastAttack: 0, _lastSkill: 0 };
+  clients.set(client.id, client);
+  socket.on('data', chunk => consumeFrames(client, chunk));
+  socket.on('error', () => removeClient(client));
+  socket.on('close', () => removeClient(client));
+});
+
+setInterval(() => {
+  const now = Date.now();
+  for (const mob of monsters) {
+    if (!mob.alive && mob.respawnAt && now >= mob.respawnAt) {
+      mob.hp = mob.maxHp; mob.alive = true; mob.respawnAt = 0;
+      broadcast({ type: 'monsterUpdate', monster: mob });
+    }
+  }
+  if (players.size) broadcast({ type: 'players', players: [...players.values()].map(publicPlayer) });
+}, 120);
+
+server.listen(PORT, HOST, () => console.log(`Elemental Frontier running at http://localhost:${PORT}`));

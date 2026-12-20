@@ -1,0 +1,53 @@
+# Elemental Frontier
+
+A browser-based top-down elemental monster RPG. It is built with plain HTML/CSS/JavaScript and a small Node.js WebSocket server. No Replit project or account is required.
+
+## Play the solo version
+
+1. Open `index.html` in a modern browser (Chrome works well).
+2. Choose one of the 10 elements, customise your adventurer, and enter the frontier.
+3. Your progress is saved in that browser on that device.
+
+The solo version works without the server. It has local monsters, rewards, shops, chests, challenges, and trials.
+
+## Run the online version
+
+Online mode lets connected players see each other's avatars and positions, use the shared chat, and fight the same monsters with shared monster health.
+
+1. Install Node.js 20 or newer on a computer or server.
+2. In this folder, run:
+
+   ```bash
+   npm start
+   ```
+
+   There are no external Node dependencies, so `npm install` is not required.
+
+3. Open `http://localhost:3000` in a browser.
+4. To play with friends over the internet, host this folder on a Node.js hosting service that supports persistent WebSocket connections, then share its public URL. Everyone must open the same hosted URL.
+
+The server listens on the `PORT` environment variable (or port 3000 by default). It serves `index.html` and the WebSocket endpoint from the same host.
+
+## Controls
+
+- Move: `WASD` or arrow keys. On phones, use the left joystick.
+- Basic attack: `Space` or Attack.
+- Element skill: `Q` or Skill.
+- Dash: `Shift` or Dash.
+- Interact: `E` or Interact.
+- Health potion: `H` (also available from the menu).
+
+## Progression
+
+- Start with one element at element level 0 (V1).
+- V2: element level 50.
+- V3: element level 100 and complete the Keeper's Challenge.
+- V4: element level 200, complete V3, and complete the Ancient Trial.
+- Find the Frontier Supply in the starter town, the Element Shrine near the lake, and the hidden Wanderer Stall in the southern forest.
+- Switching elements at the shrine resets that element's mastery to 0. Player level, coins, and inventory remain.
+
+## Notes
+
+- Save data is stored in the browser's local storage. It does not automatically sync between devices.
+- The online server syncs player presence, chat, and monster health/rewards. Character progression is currently stored locally in each player's browser.
+- This is a playable first version. It does not yet include account login, cloud saves, party matchmaking, or anti-cheat protections.
