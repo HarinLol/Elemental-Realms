@@ -10,22 +10,22 @@ const crypto = require('crypto');
 const PORT = Number(process.env.PORT || 3000);
 const HOST = '0.0.0.0';
 const ROOT = __dirname;
-const WORLD = { width: 2400, height: 1600 };
+const WORLD = { width: 3600, height: 2400 };
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
 const MONSTER_SEEDS = [
-  ['m1','Moss Slime','slime',780,500,110,9,28],
-  ['m2','Moss Slime','slime',900,700,110,9,28],
-  ['m3','Wildfang','wolf',1120,440,220,15,45],
-  ['m4','Wildfang','wolf',1320,650,220,15,45],
-  ['m5','Stoneback','golem',1540,900,420,24,70],
-  ['m6','Stoneback','golem',1800,760,420,24,70],
-  ['m7','Glimmer Wisp','wisp',1980,420,650,32,100],
-  ['m8','Glimmer Wisp','wisp',2050,1120,650,32,100],
-  ['m9','Ancient Treant','boss',1570,1280,2600,54,350],
-  ['m10','Cave Brute','brute',460,1120,520,27,85],
-  ['m11','Wildfang','wolf',650,1320,220,15,45],
-  ['m12','Moss Slime','slime',1180,1120,110,9,28]
+ ['m1','Moss Slime','slime',780,500,110,9,28],['m2','Moss Slime','slime',900,700,110,9,28],
+ ['m3','Wildfang','wolf',1120,440,220,15,45],['m4','Wildfang','wolf',1320,650,220,15,45],
+ ['m5','Stoneback','golem',1540,900,420,24,70],['m6','Stoneback','golem',1800,760,420,24,70],
+ ['m7','Glimmer Wisp','wisp',1980,420,650,32,100],['m8','Glimmer Wisp','wisp',2050,1120,650,32,100],
+ ['m9','Ancient Treant','boss',1570,1280,2600,54,350],['m10','Cave Brute','brute',460,1120,520,27,85],
+ ['m11','Wildfang','wolf',650,1320,220,15,45],['m12','Moss Slime','slime',1180,1120,110,9,28],
+ ['m13','Emberfox','emberfox',2670,340,560,23,105],['m14','Frostjaw','frostjaw',3060,360,720,29,135],
+ ['m15','Snow Golem','snowgolem',3370,790,1050,36,185],['m16','Dune Serpent','sandwyrm',2620,1450,980,38,190],
+ ['m17','Storm Hawk','stormhawk',3240,1360,860,34,175],['m18','Prism Crab','crystalcrab',3370,2020,1120,40,210],
+ ['m19','Tide Serpent','tideSerpent',420,2090,1250,42,230],['m20','Magma Troll','magmaTroll',2180,2070,1480,48,280],
+ ['m21','Night Stalker','shadowStalker',1540,2070,1380,46,270],['m22','Crystal Guardian','crystalGuardian',3020,1110,3600,68,650],
+ ['m23','Cinder Drake','emberDrake',3450,1570,5200,82,950],['m24','Abyssal Behemoth','abyssalBehemoth',1090,2220,6800,94,1200]
 ];
 function freshMonsters() {
   return MONSTER_SEEDS.map(([id,name,type,x,y,maxHp,damage,coins]) => ({
@@ -214,6 +214,6 @@ setInterval(() => {
     }
   }
   if (players.size) broadcast({ type: 'players', players: [...players.values()].map(publicPlayer) });
-}, 80);
+}, 125);
 
 server.listen(PORT, HOST, () => console.log(`Elemental Frontier running at http://localhost:${PORT}`));

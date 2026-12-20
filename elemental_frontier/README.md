@@ -57,3 +57,15 @@ The server listens on the `PORT` environment variable (or port 3000 by default).
 - Save data is stored in the browser's local storage. It does not automatically sync between devices.
 - The online server syncs player appearance and movement, combat animations, chat, shared monster health, and co-op rewards. Character progression is currently stored locally in each player's browser.
 - This is a playable first version. It does not yet include account login, cloud saves, invite-only party matchmaking, or anti-cheat protections. All players who open the same Render URL join the same shared frontier.
+
+
+## Expanded World Update
+
+- World size expanded to 3600 × 2400.
+- Added four new regions: Frostfall, Sunscar Dunes, Tideglass Coast, and Ashen Reach.
+- Added 12 new monster species (24 monster spawns total), including three major boss creatures.
+- Added new outposts, shops, portals, resource nodes, and treasure chests.
+- Optimized low-end/mobile rendering: capped pixel ratio, 30 FPS render target on low-end devices, reduced glow/decoration cost, bounded particle/effect counts, and slower multiplayer position broadcasts.
+- Resource nodes award coins, XP, and elemental XP; portals allow fast travel between regions.
+
+The Render service remains a Node.js Web Service. Keep the repository root files `index.html`, `server.js`, `package.json`, and `README.md` together.
