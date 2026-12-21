@@ -18,7 +18,7 @@
 @media(max-width:700px){.overlay{padding:10px}.modal{max-height:calc(100dvh - 20px);padding:14px}.modal h1{margin:2px 0 6px}.menuGrid.twoCol{grid-template-columns:1fr 1fr;gap:8px}.menuGrid button{padding:9px 6px;font-size:12px}.modal .notice{padding:8px 10px;font-size:11px}.modalActions{position:sticky;bottom:-14px;padding:8px 0 2px;background:linear-gradient(180deg,#0e1b2c00,#0e1b2cf2 35%);z-index:2}.hudTop{width:min(290px,calc(100vw - 142px));min-width:196px;padding:8px 10px}.brand{white-space:nowrap;overflow:hidden}.brand>span:first-child{overflow:hidden;text-overflow:ellipsis}.worldStatus{display:none}.statrow{white-space:nowrap}.statrow>span:first-child{flex:none;min-width:16px}.statrow>span:last-child{flex:none;min-width:50px;text-align:right;font-variant-numeric:tabular-nums}.bar{min-width:20px}.smallmeta{white-space:nowrap;overflow:hidden;gap:6px}.toast{top:196px;max-width:calc(100vw - 24px);white-space:normal;text-align:center;border-radius:18px}.brand{font-size:10px}.playerName{font-size:14px}.topRight{gap:5px}.iconBtn{min-width:38px;padding:8px}.coins{top:55px}.elementGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.modal{padding:17px}.twoCol{grid-template-columns:1fr}.chatbox{display:none}.touchControls{display:block}#quickbar{bottom:12px;left:50%;transform:translateX(-50%);display:none}.modal h1{font-size:32px}}
 @media(min-width:701px){.touchControls{display:none}}
 @media (hover:none),(pointer:coarse){.touchControls{display:block}#quickbar{display:none}.chatbox{display:none}}
-.lootFeed,#lootFeed{position:fixed;right:12px;top:130px;z-index:6;display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none;max-width:70vw}.lootLine{background:#071426cc;padding:3px 9px;border-radius:8px;font-size:12px;font-weight:700;border:1px solid #ffffff22}.hubTabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.hubTabs button{padding:7px 10px;font-size:12px}#hubFab{position:fixed;right:12px;top:96px;z-index:6;width:42px;height:42px;border-radius:12px;font-size:20px;padding:0}@media(max-width:700px){#lootFeed{top:140px;right:10px}#hubFab{top:92px;right:10px}}
+.lootFeed,#lootFeed{position:fixed;right:12px;top:130px;z-index:6;display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none;max-width:70vw}.lootLine{background:#071426cc;padding:3px 9px;border-radius:8px;font-size:12px;font-weight:700;border:1px solid #ffffff22}.hubTabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.hubTabs button{padding:7px 10px;font-size:12px}#hubFab{position:fixed;right:12px;top:96px;z-index:6;width:42px;height:42px;border-radius:12px;font-size:20px;padding:0}@media(max-width:700px){#lootFeed{top:236px;left:8px;right:auto;align-items:flex-start;max-width:46vw;opacity:.85}.lootLine{font-size:10.5px;padding:2px 7px}#hubFab{top:92px;right:10px}}
 </style>
 </head>
 <body>
@@ -71,7 +71,7 @@ if(typeof CanvasRenderingContext2D!=='undefined'&&!CanvasRenderingContext2D.prot
 const $ = id => document.getElementById(id);
 const canvas = $('world');
 const ctx = canvas.getContext('2d',{alpha:false}) || canvas.getContext('2d');
-const W = 3600, H = 2400, SAVE_KEY = 'elemental_frontier_save_v1', SAVE_BACKUP_KEY = 'elemental_frontier_save_backup_v1';
+const W = 5400, H = 3600, SAVE_KEY = 'elemental_frontier_save_v1', SAVE_BACKUP_KEY = 'elemental_frontier_save_backup_v1';
 const ELEMENTS = [
  {id:'fire',name:'Fire',icon:'🔥',color:'#ff784f',skill:'Flame Burst',desc:'Blast nearby monsters with a fiery shockwave.',mult:1.45},
  {id:'water',name:'Water',icon:'💧',color:'#59c7ff',skill:'Tidal Wave',desc:'A wide wave sweeps through nearby enemies.',mult:1.25},
@@ -108,18 +108,58 @@ const MONSTER_SEEDS = [
  // New bosses (red ring, enrage at 50% HP, big loot, 90s respawn)
  ['b1','Glacier Titan','frostTitan',2900,720,4200,72,750,'boss'],['b2','Dune Pharaoh','pharaoh',2900,1700,5600,80,900,'boss'],
  ['b3','Leviathan Kraken','kraken',700,1960,6200,88,1050,'boss'],['b4','Inferno Overlord','infernoLord',2750,2150,8000,100,1400,'boss'],
- ['b5','Void Sovereign','voidSovereign',1800,1900,12000,120,2500,'boss']
+ ['b5','Void Sovereign','voidSovereign',1800,1900,12000,120,2500,'boss'],
+ // Expansion: more enemies across the old world, plus four new regions
+ ['n1','Gloom Night Stalker','shadowStalker',4626,396,2346,78,459],['n2','Gloom Wildfang','wolf',4540,1205,374,25,76],['n3','Gloom Cave Brute','brute',4882,954,884,45,144],
+ ['n4','Gloom Glimmer Wisp','wisp',3960,545,1105,54,170],['n5','Gloom Night Stalker','shadowStalker',3819,698,2346,78,459],['n6','Gloom Wildfang','wolf',5210,796,374,25,76],
+ ['n7','Gloom Cave Brute','brute',4811,1144,884,45,144],['n8','Gloom Glimmer Wisp','wisp',4671,988,1105,54,170],['n9','Gloom Night Stalker','shadowStalker',5056,956,2346,78,459],
+ ['n10','Gloom Wildfang','wolf',4173,646,374,25,76],['n11','Gloom Cave Brute','brute',3927,879,884,45,144],['n12','Gloom Glimmer Wisp','wisp',5130,644,1105,54,170],
+ ['n13','Gloom Night Stalker','shadowStalker',4469,186,2346,78,459],['n14','Gloom Wildfang','wolf',4661,648,374,25,76],['n15','Gloom Cave Brute','brute',4900,240,884,45,144],
+ ['n16','Sky Storm Hawk','stormhawk',4285,1798,1720,68,350],['n17','Sky Stoneback','golem',4021,1936,840,48,140],['n18','Sky Snow Golem','snowgolem',4648,1495,2100,72,370],
+ ['n19','Sky Prism Crab','crystalcrab',4721,1814,2240,80,420],['n20','Sky Storm Hawk','stormhawk',4464,1853,1720,68,350],['n21','Sky Stoneback','golem',4173,2296,840,48,140],
+ ['n22','Sky Snow Golem','snowgolem',5101,2235,2100,72,370],['n23','Sky Prism Crab','crystalcrab',5068,1580,2240,80,420],['n24','Sky Storm Hawk','stormhawk',5040,1986,1720,68,350],
+ ['n25','Sky Stoneback','golem',4524,1684,840,48,140],['n26','Sky Snow Golem','snowgolem',4538,2016,2100,72,370],['n27','Sky Prism Crab','crystalcrab',4961,1390,2240,80,420],
+ ['n28','Sky Storm Hawk','stormhawk',4236,2103,1720,68,350],['n29','Sky Stoneback','golem',4557,2354,840,48,140],['n30','Barren Dune Serpent','sandwyrm',1997,3097,1862,72,361],
+ ['n31','Barren Tide Serpent','tideSerpent',2526,3071,2375,79,437],['n32','Barren Magma Troll','magmaTroll',1763,3329,2812,91,532],['n33','Barren Cave Brute','brute',1086,3319,988,51,161],
+ ['n34','Barren Dune Serpent','sandwyrm',1541,2647,1862,72,361],['n35','Barren Tide Serpent','tideSerpent',1258,3016,2375,79,437],['n36','Barren Magma Troll','magmaTroll',1845,2872,2812,91,532],
+ ['n37','Barren Cave Brute','brute',1364,2824,988,51,161],['n38','Barren Dune Serpent','sandwyrm',1945,3333,1862,72,361],['n39','Barren Tide Serpent','tideSerpent',2139,2767,2375,79,437],
+ ['n40','Barren Magma Troll','magmaTroll',1371,2628,2812,91,532],['n41','Barren Cave Brute','brute',2123,3393,988,51,161],['n42','Barren Dune Serpent','sandwyrm',1267,3211,1862,72,361],
+ ['n43','Barren Tide Serpent','tideSerpent',989,3029,2375,79,437],['n44','Void Night Stalker','shadowStalker',3793,2795,3450,115,675],['n45','Void Emberfox','emberfox',4021,2729,1400,57,262],
+ ['n46','Void Magma Troll','magmaTroll',3745,3435,3700,120,700],['n47','Void Prism Crab','crystalcrab',4315,2686,2800,100,525],['n48','Void Night Stalker','shadowStalker',3375,3400,3450,115,675],
+ ['n49','Void Emberfox','emberfox',3888,2544,1400,57,262],['n50','Void Magma Troll','magmaTroll',2993,3056,3700,120,700],['n51','Void Prism Crab','crystalcrab',3192,2992,2800,100,525],
+ ['n52','Void Night Stalker','shadowStalker',3617,2749,3450,115,675],['n53','Void Emberfox','emberfox',4387,3182,1400,57,262],['n54','Void Magma Troll','magmaTroll',4074,3221,3700,120,700],
+ ['n55','Void Prism Crab','crystalcrab',3076,2856,2800,100,525],['n56','Void Night Stalker','shadowStalker',3872,3024,3450,115,675],['n57','Void Emberfox','emberfox',3236,2674,1400,57,262],
+ ['n58','Void Magma Troll','magmaTroll',3703,3186,3700,120,700],['n59','Void Prism Crab','crystalcrab',3028,3261,2800,100,525],['n60','Moss Slime','slime',464,1080,110,9,28],
+ ['n61','Wildfang','wolf',168,424,220,15,45],['n62','Stoneback','golem',278,969,420,24,70],['n63','Glimmer Wisp','wisp',668,278,650,32,100],
+ ['n64','Cave Brute','brute',1221,1426,520,27,85],['n65','Wildfang','wolf',864,1311,220,15,45],['n66','Moss Slime','slime',334,1327,110,9,28],
+ ['n67','Moss Slime','slime',443,565,110,9,28],['n68','Wildfang','wolf',2122,617,330,22,67],['n69','Stoneback','golem',951,1023,420,24,70],
+ ['n70','Glimmer Wisp','wisp',1406,1517,650,32,100],['n71','Cave Brute','brute',1908,591,780,40,127],['n72','Wildfang','wolf',1597,1516,330,22,67],
+ ['n73','Moss Slime','slime',1023,720,110,9,28],['n74','Moss Slime','slime',1602,662,165,13,42],['n75','Wildfang','wolf',797,906,220,15,45],
+ ['n76','Stoneback','golem',746,742,420,24,70],['n77','Glimmer Wisp','wisp',1980,798,975,48,150],['n78','Cave Brute','brute',1388,1208,520,27,85],
+ ['n79','Wildfang','wolf',1130,1625,220,15,45],['n80','Moss Slime','slime',428,771,110,9,28],['n81','Moss Slime','slime',1334,554,110,9,28],
+ ['n82','Frostjaw','frostjaw',3505,380,720,29,135],['n83','Snow Golem','snowgolem',2559,328,1050,36,185],['n84','Emberfox','emberfox',2458,729,560,23,105],
+ ['n85','Frostjaw','frostjaw',3254,665,720,29,135],['n86','Snow Golem','snowgolem',3162,266,1050,36,185],['n87','Dune Serpent','sandwyrm',2011,1464,980,38,190],
+ ['n88','Storm Hawk','stormhawk',2441,1646,860,34,175],['n89','Dune Serpent','sandwyrm',2268,1803,980,38,190],['n90','Storm Hawk','stormhawk',2215,1630,860,34,175],
+ ['n91','Magma Troll','magmaTroll',2443,2152,1480,48,280],['n92','Emberfox','emberfox',2693,2019,560,23,105],['n93','Prism Crab','crystalcrab',3166,1816,1120,40,210],
+ ['n94','Magma Troll','magmaTroll',2857,1625,1480,48,280],['n95','Emberfox','emberfox',3436,1941,560,23,105],['n96','Tide Serpent','tideSerpent',289,2367,1250,42,230],
+ ['n97','Tide Serpent','tideSerpent',671,1802,1250,42,230],['n98','Tide Serpent','tideSerpent',552,2435,1250,42,230],['e13','Gloom Warden','shadowStalker',4450,820,6000,76,800,'mini'],
+ ['e14','Skyreach Roc','stormhawk',4650,1750,6500,80,850,'mini'],['e15','Barrens Sandtyrant','sandwyrm',1750,3050,6800,84,880,'mini'],['e16','Void Harbinger','shadowStalker',3700,3100,8200,96,1000,'mini']
 ];
+const NEW_REGIONS=[
+ {n:'🌲 GLOOMWOOD',cx:4500,cy:700,rx:820,ry:620,fill:'#27402f',stroke:'#4f7d58',mini:'#2a4a36'},
+ {n:'⛰ SKYREACH HIGHLANDS',cx:4600,cy:1850,rx:760,ry:640,fill:'#7f869b',stroke:'#c3cadd',mini:'#8d93a6'},
+ {n:'🏜 SUNKEN BARRENS',cx:1700,cy:3000,rx:950,ry:520,fill:'#7d6340',stroke:'#c4a16a',mini:'#8a6c45'},
+ {n:'🌌 VOIDREACH',cx:3750,cy:3000,rx:980,ry:520,fill:'#33284f',stroke:'#7a62b8',mini:'#3b2f5c'}];
 const DEVICE_LOW_END = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || window.matchMedia('(max-width:700px)').matches;
 // On lower-powered phones, start in Potato Mode unless the player has saved a preference.
 const SAVED_POTATO_MODE = (()=>{try{const v=localStorage.getItem('ef_potato_mode');return v==='on'?true:v==='off'?false:DEVICE_LOW_END;}catch{return DEVICE_LOW_END;}})();
 let LOW_END = SAVED_POTATO_MODE;
 let MAX_PARTICLES = LOW_END ? 100 : 320;
 function buildTreePositions(){
- const out=[],count=LOW_END?115:230;
+ const out=[],count=LOW_END?230:480;
  for(let i=0;i<count;i++){
   const x=(i*193+137)%W,y=(i*317+91)%H;
-  if(Math.hypot(x-1310,y-900)<275||Math.hypot(x-590,y-500)<230||Math.hypot(x-470,y-2110)<690||Math.hypot(x-2920,y-480)<810||Math.hypot(x-2940,y-1820)<870||Math.hypot(x-2300,y-1450)<580)continue;
+  if(Math.hypot(x-1310,y-900)<275||Math.hypot(x-590,y-500)<230||Math.hypot(x-470,y-2110)<690||Math.hypot(x-2920,y-480)<810||Math.hypot(x-2940,y-1820)<870||Math.hypot(x-2300,y-1450)<580||NEW_REGIONS.some((r,k)=>k>0&&Math.hypot((x-r.cx)/r.rx,(y-r.cy)/r.ry)<1))continue;
   out.push({x,y,i});
  }return out;
 }
@@ -131,6 +171,21 @@ let save = null, lastSkillBusy=false, lastDashBusy=false;
 let hazards=[],projectiles=[],banners=[],dashUntil=0,dashReadyAt=0,dashDir={x:1,y:0},hurtFlashUntil=0,hitStopUntil=0,cinematicUntil=0;
 const worldObjects = [
  {id:'towerGate',kind:'tower',name:'Endless Tower',x:760,y:520,emoji:'🗼',desc:'Boss Rush'},
+ {id:'gloomCamp',kind:'shop',name:'Gloomwood Camp',x:4400,y:700,emoji:'⛺',desc:'Swamp supplies'},
+ {id:'skyLodge',kind:'shop',name:'Skyreach Lodge',x:4500,y:1850,emoji:'🛖',desc:'Highland supplies'},
+ {id:'oasis',kind:'shop',name:'Barrens Oasis',x:1600,y:2950,emoji:'🌴',desc:'Desert supplies'},
+ {id:'bastion',kind:'shop',name:'Voidreach Bastion',x:3800,y:2950,emoji:'🏯',desc:'Void supplies'},
+ {id:'pGloom',kind:'portal',name:'To Gloomwood',x:860,y:640,emoji:'🌲',destX:4330,destY:760},
+ {id:'pSky',kind:'portal',name:'To Skyreach',x:940,y:640,emoji:'⛰️',destX:4430,destY:1900},
+ {id:'pBarrens',kind:'portal',name:'To Barrens',x:1020,y:640,emoji:'🏜️',destX:1530,destY:3000},
+ {id:'pVoid',kind:'portal',name:'To Voidreach',x:1100,y:640,emoji:'🌌',destX:3730,destY:3000},
+ {id:'rGloom',kind:'portal',name:'Return to Town',x:4330,y:640,emoji:'🏠',destX:640,destY:620},
+ {id:'rSky',kind:'portal',name:'Return to Town',x:4430,y:1760,emoji:'🏠',destX:640,destY:620},
+ {id:'rBarrens',kind:'portal',name:'Return to Town',x:1530,y:2880,emoji:'🏠',destX:640,destY:620},
+ {id:'rVoid',kind:'portal',name:'Return to Town',x:3730,y:2880,emoji:'🏠',destX:640,destY:620},
+ {id:'moonwell',kind:'resource',name:'Moonwell',x:4800,y:520,emoji:'🔮',resourceReady:0},
+ {id:'skyOre',kind:'resource',name:'Sky Ore',x:4900,y:2100,emoji:'🪨',resourceReady:0},
+ {id:'voidRift',kind:'resource',name:'Void Rift',x:4100,y:3250,emoji:'🌀',resourceReady:0},
  {id:'townShop',kind:'shop',name:'Frontier Supply',x:590,y:450,emoji:'🏪',desc:'Main shop'},
  {id:'oldShrine',kind:'shrine',name:'Element Shrine',x:1120,y:790,emoji:'🗿',desc:'Switch your element'},
  {id:'challengeNpc',kind:'challenge',name:'Trial Keeper',x:1750,y:470,emoji:'🧙',desc:'Element challenge'},
@@ -145,7 +200,7 @@ const worldObjects = [
  {id:'ancientObelisk',kind:'resource',name:'Ancient Obelisk',x:2260,y:2250,emoji:'🔷',resourceReady:0},
  {id:'volcanicCore',kind:'resource',name:'Volcanic Core',x:3440,y:2180,emoji:'🌋',resourceReady:0}
 ];
-const chests=[{x:390,y:790,opened:false},{x:1450,y:340,opened:false},{x:2150,y:830,opened:false},{x:900,y:1350,opened:false},{x:2780,y:880,opened:false},{x:3370,y:1120,opened:false},{x:650,y:2220,opened:false},{x:3100,y:2240,opened:false},{x:1800,y:1850,opened:false}];
+const chests=[{x:390,y:790,opened:false},{x:1450,y:340,opened:false},{x:2150,y:830,opened:false},{x:900,y:1350,opened:false},{x:2780,y:880,opened:false},{x:3370,y:1120,opened:false},{x:650,y:2220,opened:false},{x:3100,y:2240,opened:false},{x:1800,y:1850,opened:false},{x:4650,y:450,opened:false},{x:4200,y:1000,opened:false},{x:4900,y:1700,opened:false},{x:4300,y:2150,opened:false},{x:1300,y:3250,opened:false},{x:2200,y:2800,opened:false},{x:3300,y:3300,opened:false},{x:4300,y:3100,opened:false}];
 let player;
 function freshPlayer(name, element, skin, outfit){return {name:name||'Adventurer',element:element||'fire',skin:skin||SKINS[1],outfit:outfit||'#4e83cb',x:600,y:650,facing:1,level:1,xp:0,coins:150,elementLevel:0,elementXp:0,hp:100,maxHp:100,damage:18,defense:0,speed:190,potions:1,challengeDone:false,trialDone:false,questKills:0,totalKills:0,shieldUntil:0,damageUpgrade:0,hpUpgrade:0,speedUpgrade:0,quests:{dailyKills:0,dailyClaimed:false},discoveredHidden:false};}
 function loadSaved(){
@@ -220,6 +275,7 @@ function drawWorld(camX,camY,now){
  ellipse(2940,1820,900,720,'#594d43','#a77559'); // Ashen Reach
  ellipse(470,2110,760,520,'#286c83','#65b8bd'); // Tideglass Coast
  ellipse(2300,1450,610,470,'#b59a62','#dec48a'); // Sunscar Dunes
+ for(const r of NEW_REGIONS)ellipse(r.cx,r.cy,r.rx,r.ry,r.fill,r.stroke);
  // Coastline water and islands.
  ctx.fillStyle='#286b82';ctx.beginPath();ctx.ellipse(470-camX,2110-camY,700,370,-.18,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#65c9d5';ctx.lineWidth=7;ctx.stroke();
  ctx.fillStyle='#cfbd88';ctx.beginPath();ctx.ellipse(440-camX,1920-camY,170,78,-.2,0,Math.PI*2);ctx.fill();
@@ -243,6 +299,12 @@ function drawWorld(camX,camY,now){
   else if(Math.hypot(x-2940,y-1820)<850){ctx.fillStyle='#ed794c';ctx.beginPath();ctx.moveTo(sx-15,sy+18);ctx.lineTo(sx-5,sy-13);ctx.lineTo(sx+5,sy-3);ctx.lineTo(sx+15,sy-22);ctx.lineTo(sx+22,sy+18);ctx.closePath();ctx.fill();}
   else if(Math.hypot(x-470,y-2110)<650){ctx.fillStyle='#d3c39b';ctx.beginPath();ctx.ellipse(sx,sy,13,7,0,0,Math.PI*2);ctx.fill();}
  }
+ // New-region props.
+ NEW_REGIONS.forEach((r,k)=>{const cnt=LOW_END?9:18;for(let i=0;i<cnt;i++){const a=i*2.399+k,rr=Math.sqrt((i+.5)/cnt)*.88,x=r.cx+Math.cos(a)*r.rx*rr,y=r.cy+Math.sin(a)*r.ry*rr,sx=x-camX,sy=y-camY;if(sx<-40||sy<-50||sx>viewW+40||sy>viewH+50)continue;
+  if(k===0){ctx.fillStyle='#6b4b7a';ctx.beginPath();ctx.ellipse(sx,sy,15,9,0,Math.PI,0);ctx.fill();ctx.fillStyle='#d9ccb0';ctx.fillRect(sx-3,sy,6,12);}
+  else if(k===1){ctx.fillStyle='#5f6579';ctx.beginPath();ctx.moveTo(sx-14,sy+16);ctx.lineTo(sx-2,sy-30);ctx.lineTo(sx+14,sy+16);ctx.closePath();ctx.fill();ctx.fillStyle='#ffffff55';ctx.beginPath();ctx.moveTo(sx-2,sy-30);ctx.lineTo(sx+3,sy-14);ctx.lineTo(sx-6,sy-14);ctx.closePath();ctx.fill();}
+  else if(k===2){ctx.fillStyle='#e4d8b8';ctx.beginPath();ctx.ellipse(sx,sy,12,6,.3,0,Math.PI*2);ctx.fill();ctx.fillRect(sx-14,sy-3,6,6);ctx.fillRect(sx+9,sy-2,6,6);}
+  else{ctx.fillStyle='#a77cff';ctx.beginPath();ctx.moveTo(sx,sy-26);ctx.lineTo(sx+10,sy+14);ctx.lineTo(sx-10,sy+14);ctx.closePath();ctx.fill();ctx.fillStyle='#e0ccff88';ctx.fillRect(sx-2,sy-12,3,20);}}});
  // Full-quality ambience: subtle fireflies and glints drift above the biomes.
  if(!LOW_END){
   ctx.save();
@@ -259,12 +321,13 @@ function drawWorld(camX,camY,now){
  }
  // Starter town buildings and new regional outposts.
  drawBuilding(590-camX,450-camY,'SUPPLY','🏪','#996c48');drawBuilding(490-camX,560-camY,'INN','🏡','#a76d5b');drawBuilding(700-camX,565-camY,'HALL','🏛️','#6b7d98');
+ drawBuilding(4400-camX,700-camY,'GLOOM CAMP','⛺','#4f7d58');drawBuilding(4500-camX,1850-camY,'SKY LODGE','🛖','#7f869b');drawBuilding(1600-camX,2950-camY,'OASIS','🌴','#a58652');drawBuilding(3800-camX,2950-camY,'BASTION','🏯','#6a52a5');
  drawBuilding(2920-camX,430-camY,'FROSTFALL','🏕️','#8aaeb2');drawBuilding(500-camX,1900-camY,'TIDE DOCK','⚓','#4b8795');drawBuilding(3190-camX,1940-camY,'FORGE','⚒️','#965b48');
  // Location labels and interaction markers.
  for(const o of worldObjects){const sx=o.x-camX,sy=o.y-camY;if(sx<-100||sy<-100||sx>viewW+100||sy>viewH+100)continue;ctx.fillStyle='#101c2b99';ctx.beginPath();ctx.ellipse(sx,sy+24,34,10,0,0,Math.PI*2);ctx.fill();ctx.font='30px sans-serif';ctx.textAlign='center';ctx.fillText(o.emoji,sx,sy+8);ctx.font='bold 11px system-ui';ctx.fillStyle='#f6f3dd';ctx.fillText(o.name,sx,sy+43);if(nearbyTarget&&nearbyTarget.id===o.id){ctx.strokeStyle='#fff2a6';ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy,29,0,Math.PI*2);ctx.stroke();}}
  chests.forEach(c=>{if(c.x-camX<-40||c.x-camX>viewW+40||c.y-camY<-40||c.y-camY>viewH+40)return;ctx.font='25px sans-serif';ctx.textAlign='center';ctx.fillText(c.opened?'🪵':'🎁',c.x-camX,c.y-camY);});
  ctx.font='22px sans-serif';ctx.fillText('🪧',740-camX,430-camY);ctx.font='bold 10px system-ui';ctx.fillStyle='#fff';ctx.fillText('STARTER TOWN',740-camX,455-camY);
- ctx.font='bold 12px system-ui';ctx.fillStyle='#f5fbffcc';ctx.textAlign='center';[['❄ FROSTFALL',2920,100],['☀ SUNSCAR DUNES',2300,990],['🌊 TIDEGLASS COAST',470,1770],['🔥 ASHEN REACH',2940,1110]].forEach(([label,x,y])=>{if(x-camX>-180&&x-camX<viewW+180&&y-camY>-30&&y-camY<viewH+30)ctx.fillText(label,x-camX,y-camY);});
+ ctx.font='bold 12px system-ui';ctx.fillStyle='#f5fbffcc';ctx.textAlign='center';[...NEW_REGIONS.map(r=>[r.n,r.cx,r.cy-r.ry+40]),['❄ FROSTFALL',2920,100],['☀ SUNSCAR DUNES',2300,990],['🌊 TIDEGLASS COAST',470,1770],['🔥 ASHEN REACH',2940,1110]].forEach(([label,x,y])=>{if(x-camX>-180&&x-camX<viewW+180&&y-camY>-30&&y-camY<viewH+30)ctx.fillText(label,x-camX,y-camY);});
 }
 function drawTree(x,y,i){if(x<-55||x>viewW+55||y<-70||y>viewH+70)return;ctx.fillStyle='#183f33';ctx.beginPath();ctx.ellipse(x,y+17,18,8,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#624d3b';ctx.fillRect(x-4,y-3,8,20);const colors=['#23543e','#2d6546','#326d4b','#285b45'];ctx.fillStyle=colors[i%4];ctx.beginPath();ctx.arc(x,y-5,19+(i%3)*2,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffffff12';ctx.beginPath();ctx.arc(x-7,y-12,8,0,Math.PI*2);ctx.fill();}
 function drawBuilding(x,y,label,emoji,color){ctx.fillStyle='#172a33';ctx.fillRect(x-45,y-2,90,61);ctx.fillStyle=color;ctx.fillRect(x-39,y-20,78,55);ctx.fillStyle='#60412d';ctx.beginPath();ctx.moveTo(x-48,y-18);ctx.lineTo(x,y-53);ctx.lineTo(x+48,y-18);ctx.closePath();ctx.fill();ctx.fillStyle='#f7dfaa';ctx.fillRect(x-8,y+4,16,31);ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff2d0';ctx.fillText(label,x,y-29);}
@@ -352,7 +415,7 @@ function render(now){if(!gameOn)return;if(LOW_END&&now-lastRenderAt<28)return;la
  drawBossOverlay(coarse);
  // The phone map sits above the joystick/action shelf instead of underneath the buttons.
  const mw=coarse?122:150,mh=coarse?80:100,mx=viewW-mw-(coarse?10:14),my=coarse?Math.max(12,viewH-190-mh-22):viewH-mh-14;
- ctx.save();ctx.shadowColor='#000';ctx.shadowBlur=LOW_END?3:12;ctx.fillStyle='#071426ed';ctx.fillRect(mx-3,my-3,mw+6,mh+6);ctx.shadowBlur=0;ctx.strokeStyle='#b6ddff99';ctx.lineWidth=1.5;ctx.strokeRect(mx-3,my-3,mw+6,mh+6);ctx.beginPath();ctx.rect(mx,my,mw,mh);ctx.clip();ctx.fillStyle='#315d48';ctx.fillRect(mx,my,mw,mh);ctx.fillStyle='#b0cbd0';ctx.beginPath();ctx.ellipse(mx+mw*2920/W,my+mh*480/H,mw*850/W,mh*640/H,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#6b5546';ctx.beginPath();ctx.ellipse(mx+mw*2940/W,my+mh*1820/H,mw*900/W,mh*720/H,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#286c83';ctx.beginPath();ctx.ellipse(mx+mw*470/W,my+mh*2110/H,mw*760/W,mh*520/H,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#b59a62';ctx.beginPath();ctx.ellipse(mx+mw*2300/W,my+mh*1450/H,mw*610/W,mh*470/H,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#2b8198';ctx.beginPath();ctx.ellipse(mx+mw*1310/W,my+mh*900/H,coarse?12:16,coarse?7:9,-.35,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ad9b70';ctx.lineWidth=coarse?5:7;ctx.beginPath();ctx.moveTo(mx+600/W*mw,my+520/H*mh);ctx.lineTo(mx+1120/W*mw,my+790/H*mh);ctx.lineTo(mx+1750/W*mw,my+470/H*mh);ctx.stroke();worldObjects.forEach(o=>{ctx.fillStyle=o.kind==='shop'||o.kind==='hiddenShop'?'#ffd77d':'#8deaff';ctx.beginPath();ctx.arc(mx+o.x/W*mw,my+o.y/H*mh,coarse?2.5:3,0,Math.PI*2);ctx.fill();});chests.forEach(c=>{if(!c.opened){ctx.fillStyle='#ffc766';ctx.fillRect(mx+c.x/W*mw-1.5,my+c.y/H*mh-1.5,3,3);}});monsters.forEach(m=>{if(m.alive){const t=tierOf(m);ctx.fillStyle=t==='boss'?'#ff3d5e':t==='mini'?'#ffd36b':'#ff9c82';const sz=t==='boss'?4:t==='mini'?3:2;ctx.fillRect(mx+m.x/W*mw-sz/2,my+m.y/H*mh-sz/2,sz,sz);}});remotePlayers.forEach(p=>{ctx.fillStyle='#80dcff';ctx.fillRect(mx+p.x/W*mw-1.5,my+p.y/H*mh-1.5,3,3);});ctx.fillStyle='#fff';ctx.shadowColor='#fff';ctx.shadowBlur=6;ctx.beginPath();ctx.arc(mx+player.x/W*mw,my+player.y/H*mh,coarse?4:4.5,0,Math.PI*2);ctx.fill();ctx.restore();if(coarse){ctx.font='bold 8px system-ui';ctx.textAlign='right';ctx.fillStyle='#dcecff';ctx.fillText('WORLD MAP',mx+mw,my-5);}}
+ ctx.save();ctx.shadowColor='#000';ctx.shadowBlur=LOW_END?3:12;ctx.fillStyle='#071426ed';ctx.fillRect(mx-3,my-3,mw+6,mh+6);ctx.shadowBlur=0;ctx.strokeStyle='#b6ddff99';ctx.lineWidth=1.5;ctx.strokeRect(mx-3,my-3,mw+6,mh+6);ctx.beginPath();ctx.rect(mx,my,mw,mh);ctx.clip();ctx.fillStyle='#315d48';ctx.fillRect(mx,my,mw,mh);ctx.fillStyle='#b0cbd0';ctx.beginPath();ctx.ellipse(mx+mw*2920/W,my+mh*480/H,mw*850/W,mh*640/H,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#6b5546';ctx.beginPath();ctx.ellipse(mx+mw*2940/W,my+mh*1820/H,mw*900/W,mh*720/H,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#286c83';ctx.beginPath();ctx.ellipse(mx+mw*470/W,my+mh*2110/H,mw*760/W,mh*520/H,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#b59a62';ctx.beginPath();ctx.ellipse(mx+mw*2300/W,my+mh*1450/H,mw*610/W,mh*470/H,0,0,Math.PI*2);ctx.fill();NEW_REGIONS.forEach(r=>{ctx.fillStyle=r.mini;ctx.beginPath();ctx.ellipse(mx+mw*r.cx/W,my+mh*r.cy/H,mw*r.rx/W,mh*r.ry/H,0,0,Math.PI*2);ctx.fill();});ctx.fillStyle='#2b8198';ctx.beginPath();ctx.ellipse(mx+mw*1310/W,my+mh*900/H,coarse?12:16,coarse?7:9,-.35,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ad9b70';ctx.lineWidth=coarse?5:7;ctx.beginPath();ctx.moveTo(mx+600/W*mw,my+520/H*mh);ctx.lineTo(mx+1120/W*mw,my+790/H*mh);ctx.lineTo(mx+1750/W*mw,my+470/H*mh);ctx.stroke();worldObjects.forEach(o=>{ctx.fillStyle=o.kind==='shop'||o.kind==='hiddenShop'?'#ffd77d':'#8deaff';ctx.beginPath();ctx.arc(mx+o.x/W*mw,my+o.y/H*mh,coarse?2.5:3,0,Math.PI*2);ctx.fill();});chests.forEach(c=>{if(!c.opened){ctx.fillStyle='#ffc766';ctx.fillRect(mx+c.x/W*mw-1.5,my+c.y/H*mh-1.5,3,3);}});monsters.forEach(m=>{if(m.alive){const t=tierOf(m);ctx.fillStyle=t==='boss'?'#ff3d5e':t==='mini'?'#ffd36b':'#ff9c82';const sz=t==='boss'?4:t==='mini'?3:2;ctx.fillRect(mx+m.x/W*mw-sz/2,my+m.y/H*mh-sz/2,sz,sz);}});remotePlayers.forEach(p=>{ctx.fillStyle='#80dcff';ctx.fillRect(mx+p.x/W*mw-1.5,my+p.y/H*mh-1.5,3,3);});ctx.fillStyle='#fff';ctx.shadowColor='#fff';ctx.shadowBlur=6;ctx.beginPath();ctx.arc(mx+player.x/W*mw,my+player.y/H*mh,coarse?4:4.5,0,Math.PI*2);ctx.fill();ctx.restore();if(coarse){ctx.font='bold 8px system-ui';ctx.textAlign='right';ctx.fillStyle='#dcecff';ctx.fillText('WORLD MAP',mx+mw,my-5);}}
 function startRenderLoop(){
  if(!gameOn)return;
  const generation=++renderGeneration;
@@ -545,7 +608,7 @@ function bossBrain(m,nowMs,dist,tier){
  const ph=tier==='boss'?(m.phase||1):1,big=BOSS_SCALE[m.type]>=1.85;
  m.nextPatternAt=nowMs+Math.round((tier==='boss'?[0,4300,3300,2500][ph]:6500)*(m.enraged?.8:1));
  const r=big?118:tier==='boss'?100:80,dmg=Math.round(m.damage*.85*(m.enraged?1.2:1)),tele=ph===3?850:1100,zones=tier==='boss'?ph:1;
- for(let i=0;i<zones;i++){const a=Math.random()*6.28,d=i===0?0:100+Math.random()*130;hazards.push({x:Math.max(30,Math.min(W-30,player.x+Math.cos(a)*d)),y:Math.max(30,Math.min(H-30,player.y+Math.sin(a)*d)),r,at:nowMs+tele,born:nowMs,dmg,color:col,src:m.id,done:false});}
+ for(let i=0;i<zones;i++){const a=Math.random()*6.28,d=i===0?0:100+Math.random()*130;hazards.push({x:Math.max(30,Math.min(W-30,player.x+Math.cos(a)*d)),y:Math.max(30,Math.min(H-30,player.y+Math.sin(a)*d)),r,at:nowMs+tele,born:nowMs,dmg,color:col,src:m.id,done:false,track:i===0});}
  if(hazards.length>40)hazards.splice(0,hazards.length-40);
  sfx('warning');
  if(tier==='boss'&&ph===2)spawnProjectileFan(m,5,.8,col,.5);
@@ -554,7 +617,7 @@ function bossBrain(m,nowMs,dist,tier){
 }
 function updateBossFx(nowMs,dt){
  const alive=id=>{const m=monsters.find(x=>x.id===id);return m&&m.alive;};
- for(const h of hazards){if(!h.done&&nowMs>=h.at){h.done=true;h.exploded=nowMs;addEffect('ring',h.x,h.y,h.color,520,{radius:h.r*.35,expand:h.r*.8});burst(h.x,h.y,h.color,LOW_END?6:14);screenShake=Math.max(screenShake,5);sfx('enemy');if(Math.hypot(player.x-h.x,player.y-h.y)<h.r)hurtPlayer(Math.max(1,h.dmg-defTotal()));}}
+ for(const h of hazards){if(h.track&&!h.done&&nowMs<h.at-380){const dx=player.x-h.x,dy=player.y-h.y,d=Math.hypot(dx,dy);if(d>1){const st=Math.min(d,340*dt);h.x+=dx/d*st;h.y+=dy/d*st;}}if(!h.done&&nowMs>=h.at){h.done=true;h.exploded=nowMs;addEffect('ring',h.x,h.y,h.color,520,{radius:h.r*.35,expand:h.r*.8});burst(h.x,h.y,h.color,LOW_END?6:14);screenShake=Math.max(screenShake,5);sfx('enemy');if(Math.hypot(player.x-h.x,player.y-h.y)<h.r)hurtPlayer(Math.max(1,h.dmg-defTotal()));}}
  hazards=hazards.filter(h=>h.done?nowMs<h.exploded+300:alive(h.src));
  for(const p of projectiles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(Math.hypot(player.x-p.x,player.y-p.y)<p.r+14){if(hurtPlayer(Math.max(1,p.dmg-defTotal()))||performance.now()<dashUntil)p.life=0;}}
  projectiles=projectiles.filter(p=>p.life>0&&p.x>-50&&p.y>-50&&p.x<W+50&&p.y<H+50);
@@ -713,7 +776,7 @@ function giveItem(it){
  lootLine(`${SLOT_ICON[it.slot]} ${it.name} (${RARITY[it.rar].name})${it.better?' ⬆':''}`,col);
 }
 // ---------- loot ----------
-function lootLine(text,color){const f=$('lootFeed');if(!f)return;const d=document.createElement('div');d.className='lootLine';d.textContent=text;d.style.color=color||'#fff';f.appendChild(d);while(f.children.length>6)f.removeChild(f.firstChild);setTimeout(()=>{if(d.parentNode)d.parentNode.removeChild(d);},4500);}
+function lootLine(text,color){const f=$('lootFeed');if(!f)return;const d=document.createElement('div');d.className='lootLine';d.textContent=text;d.style.color=color||'#fff';f.appendChild(d);while(f.children.length>(window.innerWidth<700?3:6))f.removeChild(f.firstChild);setTimeout(()=>{if(d.parentNode)d.parentNode.removeChild(d);},window.innerWidth<700?3000:4500);}
 function rollRarity(w){const tot=w.reduce((a,b)=>a+b,0);let x=Math.random()*tot;for(let i=0;i<w.length;i++){x-=w[i];if(x<=0)return i;}return 0;}
 function rollLoot(m,tr){
  const fam=famOf(m.type),db=1+ES.drop/100,boss=tr==='boss',mini=tr==='mini';

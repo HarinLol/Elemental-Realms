@@ -10,7 +10,7 @@ const crypto = require('crypto');
 const PORT = Number(process.env.PORT || 3000);
 const HOST = '0.0.0.0';
 const ROOT = __dirname;
-const WORLD = { width: 3600, height: 2400 };
+const WORLD = { width: 5400, height: 3600 };
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
 const MONSTER_SEEDS = [
@@ -36,7 +36,42 @@ const MONSTER_SEEDS = [
   // New bosses
  ['b1','Glacier Titan','frostTitan',2900,720,4200,72,750,'boss'],['b2','Dune Pharaoh','pharaoh',2900,1700,5600,80,900,'boss'],
  ['b3','Leviathan Kraken','kraken',700,1960,6200,88,1050,'boss'],['b4','Inferno Overlord','infernoLord',2750,2150,8000,100,1400,'boss'],
- ['b5','Void Sovereign','voidSovereign',1800,1900,12000,120,2500,'boss']
+ ['b5','Void Sovereign','voidSovereign',1800,1900,12000,120,2500,'boss'],
+ // Expansion: more enemies across the old world, plus four new regions
+ ['n1','Gloom Night Stalker','shadowStalker',4626,396,2346,78,459],['n2','Gloom Wildfang','wolf',4540,1205,374,25,76],['n3','Gloom Cave Brute','brute',4882,954,884,45,144],
+ ['n4','Gloom Glimmer Wisp','wisp',3960,545,1105,54,170],['n5','Gloom Night Stalker','shadowStalker',3819,698,2346,78,459],['n6','Gloom Wildfang','wolf',5210,796,374,25,76],
+ ['n7','Gloom Cave Brute','brute',4811,1144,884,45,144],['n8','Gloom Glimmer Wisp','wisp',4671,988,1105,54,170],['n9','Gloom Night Stalker','shadowStalker',5056,956,2346,78,459],
+ ['n10','Gloom Wildfang','wolf',4173,646,374,25,76],['n11','Gloom Cave Brute','brute',3927,879,884,45,144],['n12','Gloom Glimmer Wisp','wisp',5130,644,1105,54,170],
+ ['n13','Gloom Night Stalker','shadowStalker',4469,186,2346,78,459],['n14','Gloom Wildfang','wolf',4661,648,374,25,76],['n15','Gloom Cave Brute','brute',4900,240,884,45,144],
+ ['n16','Sky Storm Hawk','stormhawk',4285,1798,1720,68,350],['n17','Sky Stoneback','golem',4021,1936,840,48,140],['n18','Sky Snow Golem','snowgolem',4648,1495,2100,72,370],
+ ['n19','Sky Prism Crab','crystalcrab',4721,1814,2240,80,420],['n20','Sky Storm Hawk','stormhawk',4464,1853,1720,68,350],['n21','Sky Stoneback','golem',4173,2296,840,48,140],
+ ['n22','Sky Snow Golem','snowgolem',5101,2235,2100,72,370],['n23','Sky Prism Crab','crystalcrab',5068,1580,2240,80,420],['n24','Sky Storm Hawk','stormhawk',5040,1986,1720,68,350],
+ ['n25','Sky Stoneback','golem',4524,1684,840,48,140],['n26','Sky Snow Golem','snowgolem',4538,2016,2100,72,370],['n27','Sky Prism Crab','crystalcrab',4961,1390,2240,80,420],
+ ['n28','Sky Storm Hawk','stormhawk',4236,2103,1720,68,350],['n29','Sky Stoneback','golem',4557,2354,840,48,140],['n30','Barren Dune Serpent','sandwyrm',1997,3097,1862,72,361],
+ ['n31','Barren Tide Serpent','tideSerpent',2526,3071,2375,79,437],['n32','Barren Magma Troll','magmaTroll',1763,3329,2812,91,532],['n33','Barren Cave Brute','brute',1086,3319,988,51,161],
+ ['n34','Barren Dune Serpent','sandwyrm',1541,2647,1862,72,361],['n35','Barren Tide Serpent','tideSerpent',1258,3016,2375,79,437],['n36','Barren Magma Troll','magmaTroll',1845,2872,2812,91,532],
+ ['n37','Barren Cave Brute','brute',1364,2824,988,51,161],['n38','Barren Dune Serpent','sandwyrm',1945,3333,1862,72,361],['n39','Barren Tide Serpent','tideSerpent',2139,2767,2375,79,437],
+ ['n40','Barren Magma Troll','magmaTroll',1371,2628,2812,91,532],['n41','Barren Cave Brute','brute',2123,3393,988,51,161],['n42','Barren Dune Serpent','sandwyrm',1267,3211,1862,72,361],
+ ['n43','Barren Tide Serpent','tideSerpent',989,3029,2375,79,437],['n44','Void Night Stalker','shadowStalker',3793,2795,3450,115,675],['n45','Void Emberfox','emberfox',4021,2729,1400,57,262],
+ ['n46','Void Magma Troll','magmaTroll',3745,3435,3700,120,700],['n47','Void Prism Crab','crystalcrab',4315,2686,2800,100,525],['n48','Void Night Stalker','shadowStalker',3375,3400,3450,115,675],
+ ['n49','Void Emberfox','emberfox',3888,2544,1400,57,262],['n50','Void Magma Troll','magmaTroll',2993,3056,3700,120,700],['n51','Void Prism Crab','crystalcrab',3192,2992,2800,100,525],
+ ['n52','Void Night Stalker','shadowStalker',3617,2749,3450,115,675],['n53','Void Emberfox','emberfox',4387,3182,1400,57,262],['n54','Void Magma Troll','magmaTroll',4074,3221,3700,120,700],
+ ['n55','Void Prism Crab','crystalcrab',3076,2856,2800,100,525],['n56','Void Night Stalker','shadowStalker',3872,3024,3450,115,675],['n57','Void Emberfox','emberfox',3236,2674,1400,57,262],
+ ['n58','Void Magma Troll','magmaTroll',3703,3186,3700,120,700],['n59','Void Prism Crab','crystalcrab',3028,3261,2800,100,525],['n60','Moss Slime','slime',464,1080,110,9,28],
+ ['n61','Wildfang','wolf',168,424,220,15,45],['n62','Stoneback','golem',278,969,420,24,70],['n63','Glimmer Wisp','wisp',668,278,650,32,100],
+ ['n64','Cave Brute','brute',1221,1426,520,27,85],['n65','Wildfang','wolf',864,1311,220,15,45],['n66','Moss Slime','slime',334,1327,110,9,28],
+ ['n67','Moss Slime','slime',443,565,110,9,28],['n68','Wildfang','wolf',2122,617,330,22,67],['n69','Stoneback','golem',951,1023,420,24,70],
+ ['n70','Glimmer Wisp','wisp',1406,1517,650,32,100],['n71','Cave Brute','brute',1908,591,780,40,127],['n72','Wildfang','wolf',1597,1516,330,22,67],
+ ['n73','Moss Slime','slime',1023,720,110,9,28],['n74','Moss Slime','slime',1602,662,165,13,42],['n75','Wildfang','wolf',797,906,220,15,45],
+ ['n76','Stoneback','golem',746,742,420,24,70],['n77','Glimmer Wisp','wisp',1980,798,975,48,150],['n78','Cave Brute','brute',1388,1208,520,27,85],
+ ['n79','Wildfang','wolf',1130,1625,220,15,45],['n80','Moss Slime','slime',428,771,110,9,28],['n81','Moss Slime','slime',1334,554,110,9,28],
+ ['n82','Frostjaw','frostjaw',3505,380,720,29,135],['n83','Snow Golem','snowgolem',2559,328,1050,36,185],['n84','Emberfox','emberfox',2458,729,560,23,105],
+ ['n85','Frostjaw','frostjaw',3254,665,720,29,135],['n86','Snow Golem','snowgolem',3162,266,1050,36,185],['n87','Dune Serpent','sandwyrm',2011,1464,980,38,190],
+ ['n88','Storm Hawk','stormhawk',2441,1646,860,34,175],['n89','Dune Serpent','sandwyrm',2268,1803,980,38,190],['n90','Storm Hawk','stormhawk',2215,1630,860,34,175],
+ ['n91','Magma Troll','magmaTroll',2443,2152,1480,48,280],['n92','Emberfox','emberfox',2693,2019,560,23,105],['n93','Prism Crab','crystalcrab',3166,1816,1120,40,210],
+ ['n94','Magma Troll','magmaTroll',2857,1625,1480,48,280],['n95','Emberfox','emberfox',3436,1941,560,23,105],['n96','Tide Serpent','tideSerpent',289,2367,1250,42,230],
+ ['n97','Tide Serpent','tideSerpent',671,1802,1250,42,230],['n98','Tide Serpent','tideSerpent',552,2435,1250,42,230],['e13','Gloom Warden','shadowStalker',4450,820,6000,76,800,'mini'],
+ ['e14','Skyreach Roc','stormhawk',4650,1750,6500,80,850,'mini'],['e15','Barrens Sandtyrant','sandwyrm',1750,3050,6800,84,880,'mini'],['e16','Void Harbinger','shadowStalker',3700,3100,8200,96,1000,'mini']
 ];
 const LEGACY_BOSSES = ['boss','crystalGuardian','emberDrake','abyssalBehemoth'];
 const RESPAWN_MS = { normal: 12000, mini: 40000, boss: 90000 };

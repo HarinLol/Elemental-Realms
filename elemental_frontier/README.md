@@ -78,3 +78,6 @@ Open the **Hero Hub** with the 🎒 button, the game menu, or the **I** key.
 - **Goals**: 3 daily and 2 weekly challenges, plus 22 achievements.
 - **Ascension**: at level 100, reset the level for permanent +5% damage, HP, coins and XP per rank.
 Old saves migrate automatically. Server: `pet` messages added and damage clamps raised so gear scales online.
+
+## World expansion
+Map is now 5400x3600 (2.25x area) with four new regions (Gloomwood, Skyreach Highlands, Sunken Barrens, Voidreach), each with an outpost shop, a mini boss, chests and resources. About 100 more enemies. Portals to all four sit near the town shrine; each region has a "Return to Town" portal. Boss ground-slam circles now track the player and lock on shortly before impact. On phones the loot feed sits on the left under the HUD, max 3 lines.
