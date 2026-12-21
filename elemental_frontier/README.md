@@ -1,4 +1,4 @@
-# Elemental Frontier – Sharp Rendering & Effects Update
+# Elemental Frontier – Progression Update (v1.3.0)
 
 Keep these files together in the repository root:
 
@@ -18,7 +18,17 @@ For Render, use a Node Web Service with start command `npm start`.
 - Map: bosses and mini bosses show on the minimap and the Frontier Map (⭐ / ☠️). New **Boss Hunter** quest (defeat 3, reward 600 coins + 2 potions).
 - Multiplayer: the server has the same monsters, tiers, respawn times and loot.
 
-## Bug-fix pass
+## Epic boss fights
+
+- **Dash** (Shift, or the new DASH button on phones, 1.3s cooldown): a quick burst of speed with a moment of invulnerability. Use it to dodge boss attacks.
+- **Boss intro:** letterbox bars, screen shake and a name banner with the boss's title when you get close.
+- **Ground slams:** bosses and mini bosses mark danger zones on the ground that detonate after about a second. Leave the circle to avoid the damage.
+- **Three phases for bosses** (marked on the boss health bar at 66% and 33%): Phase I slams, Phase II adds more slams and a projectile fan, Final Form adds three slams and rings of projectiles. Each shift triggers a banner, a shockwave nova on the boss and a ring of projectiles. Mini bosses fire a projectile fan once enraged.
+- Hits feel heavier: screen flash when you are hurt, damage numbers on you, and a short hit-stop when you strike a boss and when one dies.
+- **Victory finale:** BOSS DEFEATED banner, gold rings and bursts, bonus loot. Hazards and projectiles vanish when the boss dies.
+- All of this runs on your device, so it works offline and online.
+
+## Bosses and mini bosses
 
 - **Flickering/disappearing player, minimap and icons on phones:** caused by the `desynchronized` canvas option showing frames before they finished drawing. Removed.
 - **Phone menus cut off:** the Game Menu was taller than the visible screen so "Resume game" was hidden. Menus now use the true visible height, the menu buttons are two columns, and the action buttons stay pinned at the bottom.
@@ -57,3 +67,17 @@ Open **Menu → Settings** during the game to switch Potato Mode.
 - **Potato Mode OFF:** removes the game's 30 FPS render cap, allows the display's normal refresh rate, uses up to 2.5× device pixel ratio, and enables extra particles, glow, ambient lights, trees and decorations.
 
 The preference is stored separately as `ef_potato_mode`; existing character saves are not modified. Lower-powered devices default to Potato Mode ON until the player chooses a setting.
+
+
+## Long-term progression update
+
+- **Gear drops:** normal monsters, mini bosses and bosses can drop Common, Rare, Epic and Legendary weapons, armor and charms. Major bosses have signature drop items (including Glacier Titan's Glacierfang).
+- **Materials and crafting:** monster kills drop regional materials such as Slime Gel, Frost Shards, Void Cores, Crystal Fragments, Ember Cores, Abyssal Scales and Dune Fiber. Resource nodes also award materials. Craft equipment at the Obsidian Forge.
+- **Skill tree:** each player level grants one talent point. Upgrade Dash Cooldown, Skill Damage, Critical Chance and Life Steal (five ranks each).
+- **Boss Rush and Endless Tower:** solo challenge runs use boss/mini-boss waves and award Rush Tokens. Tokens buy exclusive Legendary gear and outfit colors.
+- **Pets and companions:** rare monster/boss drops can add companions to the collection. Equip one to follow you and attack nearby enemies; companions gain XP and levels.
+- **Daily / weekly challenges and achievements:** kill goals award materials, gear or Rush Tokens. Achievements track kill milestones, boss victories and gear collection.
+- **Prestige:** reach Player Level 250 to reset player-level combat growth and talents while keeping element mastery, gear, materials and pets. Each prestige gives a permanent +5% damage bonus.
+- **Save compatibility:** all progression fields are added to the existing player object and saved with the original local keys. No save reset or storage clearing is needed.
+
+Boss Rush / Endless Tower are currently solo modes. Gear, material and companion rewards also process from the existing multiplayer reward messages.
