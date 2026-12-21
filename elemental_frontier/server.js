@@ -124,11 +124,11 @@ function handleMessage(client, text) {
     }
     return;
   }
-  if (msg.type === 'attack' || msg.type === 'skill') {
+  if (msg.type === 'attack' || msg.type === 'skill' || msg.type === 'pet') {
     const now = Date.now();
-    const isSkill = msg.type === 'skill';
-    const cooldown = isSkill ? 2200 : 380;
-    const key = isSkill ? '_lastSkill' : '_lastAttack';
+    const isSkill = msg.type === 'skill', isPet = msg.type === 'pet';
+    const cooldown = isSkill ? 2200 : isPet ? 700 : 380;
+    const key = isSkill ? '_lastSkill' : isPet ? '_lastPet' : '_lastAttack';
     if (now - client[key] < cooldown) return;
     client[key] = now;
     const ids = Array.isArray(msg.targets) ? msg.targets.slice(0, (isSkill ? 6 : 1)) : [msg.targetId];
@@ -136,9 +136,9 @@ function handleMessage(client, text) {
     for (const targetId of ids) {
       const mob = monsters.find(m => m.id === targetId && m.alive);
       if (!mob) continue;
-      if (Math.hypot(player.x - mob.x, player.y - mob.y) > (isSkill ? 230 : 145)) continue;
+      if (Math.hypot(player.x - mob.x, player.y - mob.y) > (isSkill ? 230 : isPet ? 280 : 145)) continue;
       const requested = Number(msg.damage) || 8;
-      const damage = Math.max(1, Math.min(isSkill ? 240 : 120, requested));
+      const damage = Math.max(1, Math.min(isSkill ? 12000 : isPet ? 3000 : 6000, requested));
       mob.hp = Math.max(0, mob.hp - damage);
       if (!monsterContributors.has(mob.id)) monsterContributors.set(mob.id, new Set());
       monsterContributors.get(mob.id).add(client.id);
@@ -214,7 +214,7 @@ server.on('upgrade', (req, socket) => {
   socket.write('HTTP/1.1 101 Switching Protocols\r\n' +
     'Upgrade: websocket\r\nConnection: Upgrade\r\n' +
     `Sec-WebSocket-Accept: ${accept}\r\n\r\n`);
-  const client = { id: crypto.randomBytes(5).toString('hex'), socket, buffer: Buffer.alloc(0), _lastAttack: 0, _lastSkill: 0 };
+  const client = { id: crypto.randomBytes(5).toString('hex'), socket, buffer: Buffer.alloc(0), _lastAttack: 0, _lastSkill: 0, _lastPet: 0 };
   clients.set(client.id, client);
   socket.on('data', chunk => consumeFrames(client, chunk));
   socket.on('error', () => removeClient(client));

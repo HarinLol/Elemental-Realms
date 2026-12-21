@@ -1,4 +1,4 @@
-# Elemental Frontier – Progression Update (v1.3.0)
+# Elemental Frontier – Sharp Rendering & Effects Update
 
 Keep these files together in the repository root:
 
@@ -68,16 +68,13 @@ Open **Menu → Settings** during the game to switch Potato Mode.
 
 The preference is stored separately as `ef_potato_mode`; existing character saves are not modified. Lower-powered devices default to Potato Mode ON until the player chooses a setting.
 
-
-## Long-term progression update
-
-- **Gear drops:** normal monsters, mini bosses and bosses can drop Common, Rare, Epic and Legendary weapons, armor and charms. Major bosses have signature drop items (including Glacier Titan's Glacierfang).
-- **Materials and crafting:** monster kills drop regional materials such as Slime Gel, Frost Shards, Void Cores, Crystal Fragments, Ember Cores, Abyssal Scales and Dune Fiber. Resource nodes also award materials. Craft equipment at the Obsidian Forge.
-- **Skill tree:** each player level grants one talent point. Upgrade Dash Cooldown, Skill Damage, Critical Chance and Life Steal (five ranks each).
-- **Boss Rush and Endless Tower:** solo challenge runs use boss/mini-boss waves and award Rush Tokens. Tokens buy exclusive Legendary gear and outfit colors.
-- **Pets and companions:** rare monster/boss drops can add companions to the collection. Equip one to follow you and attack nearby enemies; companions gain XP and levels.
-- **Daily / weekly challenges and achievements:** kill goals award materials, gear or Rush Tokens. Achievements track kill milestones, boss victories and gear collection.
-- **Prestige:** reach Player Level 250 to reset player-level combat growth and talents while keeping element mastery, gear, materials and pets. Each prestige gives a permanent +5% damage bonus.
-- **Save compatibility:** all progression fields are added to the existing player object and saved with the original local keys. No save reset or storage clearing is needed.
-
-Boss Rush / Endless Tower are currently solo modes. Gear, material and companion rewards also process from the existing multiplayer reward messages.
+## Grind update: Hero Systems
+Open the **Hero Hub** with the 🎒 button, the game menu, or the **I** key.
+- **Gear**: 4 slots (weapon, armor, charm, boots) in 4 rarities. Monsters, mini bosses and bosses drop gear, and bosses have unique legendaries. Compare, equip, upgrade up to +10 with Forge Dust, salvage, and auto-salvage weaker drops.
+- **Forge**: monsters drop themed materials (Slime Gel, Wolf Fang, Frost Shard...). Craft Standard, Superior or Masterwork gear with a bonus stat matching the material.
+- **Talents**: 13 talents in Offense, Defense and Utility. You earn 1 point per level. Level cap is 100.
+- **Pets**: 12 pets from eggs. They follow you, attack, level to 20 and give passive bonuses.
+- **Endless Tower** (🗼 near the town shop): boss rush with ever tougher floors, Tower Tokens and a token shop.
+- **Goals**: 3 daily and 2 weekly challenges, plus 22 achievements.
+- **Ascension**: at level 100, reset the level for permanent +5% damage, HP, coins and XP per rank.
+Old saves migrate automatically. Server: `pet` messages added and damage clamps raised so gear scales online.

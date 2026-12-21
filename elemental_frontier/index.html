@@ -18,6 +18,7 @@
 @media(max-width:700px){.overlay{padding:10px}.modal{max-height:calc(100dvh - 20px);padding:14px}.modal h1{margin:2px 0 6px}.menuGrid.twoCol{grid-template-columns:1fr 1fr;gap:8px}.menuGrid button{padding:9px 6px;font-size:12px}.modal .notice{padding:8px 10px;font-size:11px}.modalActions{position:sticky;bottom:-14px;padding:8px 0 2px;background:linear-gradient(180deg,#0e1b2c00,#0e1b2cf2 35%);z-index:2}.hudTop{width:min(290px,calc(100vw - 142px));min-width:196px;padding:8px 10px}.brand{white-space:nowrap;overflow:hidden}.brand>span:first-child{overflow:hidden;text-overflow:ellipsis}.worldStatus{display:none}.statrow{white-space:nowrap}.statrow>span:first-child{flex:none;min-width:16px}.statrow>span:last-child{flex:none;min-width:50px;text-align:right;font-variant-numeric:tabular-nums}.bar{min-width:20px}.smallmeta{white-space:nowrap;overflow:hidden;gap:6px}.toast{top:196px;max-width:calc(100vw - 24px);white-space:normal;text-align:center;border-radius:18px}.brand{font-size:10px}.playerName{font-size:14px}.topRight{gap:5px}.iconBtn{min-width:38px;padding:8px}.coins{top:55px}.elementGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.modal{padding:17px}.twoCol{grid-template-columns:1fr}.chatbox{display:none}.touchControls{display:block}#quickbar{bottom:12px;left:50%;transform:translateX(-50%);display:none}.modal h1{font-size:32px}}
 @media(min-width:701px){.touchControls{display:none}}
 @media (hover:none),(pointer:coarse){.touchControls{display:block}#quickbar{display:none}.chatbox{display:none}}
+.lootFeed,#lootFeed{position:fixed;right:12px;top:130px;z-index:6;display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none;max-width:70vw}.lootLine{background:#071426cc;padding:3px 9px;border-radius:8px;font-size:12px;font-weight:700;border:1px solid #ffffff22}.hubTabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.hubTabs button{padding:7px 10px;font-size:12px}#hubFab{position:fixed;right:12px;top:96px;z-index:6;width:42px;height:42px;border-radius:12px;font-size:20px;padding:0}@media(max-width:700px){#lootFeed{top:140px;right:10px}#hubFab{top:92px;right:10px}}
 </style>
 </head>
 <body>
@@ -33,7 +34,7 @@
   </div>
   <div class="topRight"><button class="iconBtn" id="mapBtn" title="Map">🗺️</button><button class="iconBtn" id="questBtn" title="Quests">📜</button><button class="iconBtn" id="menuBtn" title="Menu">☰</button></div>
   <div class="coins panel" id="coinsText">🪙 0</div>
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast"></div><div id="lootFeed"></div><button id="hubFab" title="Hero Hub (I)">🎒</button>
   <div id="quickbar"><button class="quick" id="attackBtn"><b>⚔️</b>Attack<small>SPACE</small></button><button class="quick" id="skillBtn"><b id="skillIcon">🔥</b><span id="skillName">Skill</span><small>Q</small></button><button class="quick" id="interactBtn"><b>✋</b>Interact<small>E</small></button><button class="quick" id="dashBtn"><b>💨</b>Dash<small>SHIFT</small></button></div>
   <div class="touchControls" id="touchControls"><div class="stickZone" id="stickZone"><div class="stickKnob" id="stickKnob"></div></div><div class="touchActions"><button id="touchAttack"><b>⚔️</b>ATTACK</button><button id="touchSkill"><b id="touchSkillIcon">🔥</b>SKILL</button><button id="touchInteract"><b>✋</b>INTERACT</button><button id="touchDash"><b>💨</b>DASH</button></div></div>
   <div class="chatbox"><div class="chatMessages" id="chatMessages"></div><form class="chatForm" id="chatForm"><input class="chatInput" id="chatInput" maxlength="100" placeholder="Say hello to the world…"/><button>Send</button></form></div>
@@ -129,6 +130,7 @@ let screenShake=0, audioCtx=null, soundEnabled=(()=>{try{return localStorage.get
 let save = null, lastSkillBusy=false, lastDashBusy=false;
 let hazards=[],projectiles=[],banners=[],dashUntil=0,dashReadyAt=0,dashDir={x:1,y:0},hurtFlashUntil=0,hitStopUntil=0,cinematicUntil=0;
 const worldObjects = [
+ {id:'towerGate',kind:'tower',name:'Endless Tower',x:760,y:520,emoji:'🗼',desc:'Boss Rush'},
  {id:'townShop',kind:'shop',name:'Frontier Supply',x:590,y:450,emoji:'🏪',desc:'Main shop'},
  {id:'oldShrine',kind:'shrine',name:'Element Shrine',x:1120,y:790,emoji:'🗿',desc:'Switch your element'},
  {id:'challengeNpc',kind:'challenge',name:'Trial Keeper',x:1750,y:470,emoji:'🧙',desc:'Element challenge'},
@@ -160,112 +162,13 @@ function persist(){
   $('saveNotice').textContent=`Saved locally · ${player.name} · Level ${player.level}`;
  }catch{toast('Save failed: browser storage may be full.');}
 }
-// ===== Long-term progression: gear, materials, talents, pets, challenges and modes =====
-const PROG_MATERIALS={slimeGel:'Slime Gel',frostShard:'Frost Shard',voidCore:'Void Core',crystalFragment:'Crystal Fragment',emberCore:'Ember Core',abyssalScale:'Abyssal Scale',duneFiber:'Dune Fiber',monsterEssence:'Monster Essence'};
-const GEAR_RARITY={Common:{color:'#c7d1df',mult:1},Rare:{color:'#65c8ff',mult:1.35},Epic:{color:'#c18aff',mult:1.85},Legendary:{color:'#ffca66',mult:2.6}};
-const BOSS_GEAR={
- 'Glacier Titan':{name:'Glacierfang',slot:'weapon',damagePct:.22,skillPct:.08,rarity:'Legendary'},
- 'Dune Pharaoh':{name:'Pharaoh\'s Sunpiercer',slot:'weapon',damagePct:.2,critPct:.08,rarity:'Legendary'},
- 'Leviathan Kraken':{name:'Tideheart Core',slot:'charm',skillPct:.24,lifeSteal:.04,rarity:'Legendary'},
- 'Inferno Overlord':{name:'Cindermaw Plate',slot:'armor',defense:20,damagePct:.08,rarity:'Legendary'},
- 'Void Sovereign':{name:'Sovereign\'s Eclipse',slot:'charm',skillPct:.3,critPct:.1,rarity:'Legendary'},
- 'Ancient Treant':{name:'Elderbark Aegis',slot:'armor',defense:14,rarity:'Epic'},
- 'Crystal Guardian':{name:'Prism Edge',slot:'weapon',damagePct:.16,rarity:'Epic'},
- 'Cinder Drake':{name:'Drakehide Mantle',slot:'armor',defense:12,rarity:'Epic'},
- 'Abyssal Behemoth':{name:'Abyssal Heart',slot:'charm',skillPct:.18,rarity:'Epic'}
-};
-function ensureProgression(){
- if(!player.inventory||typeof player.inventory!=='object')player.inventory={gear:[],materials:{}};
- if(!Array.isArray(player.inventory.gear))player.inventory.gear=[];
- if(!player.inventory.materials||typeof player.inventory.materials!=='object')player.inventory.materials={};
- for(const k of Object.keys(PROG_MATERIALS))player.inventory.materials[k]=Math.max(0,Math.floor(Number(player.inventory.materials[k])||0));
- if(!player.equipment||typeof player.equipment!=='object')player.equipment={weapon:null,armor:null,charm:null};
- for(const slot of ['weapon','armor','charm'])if(!(slot in player.equipment))player.equipment[slot]=null;
- if(!player.progression||typeof player.progression!=='object')player.progression={talentPoints:Math.max(0,player.level-1),talents:{dash:0,skill:0,crit:0,leech:0},pets:[],activePet:null,modeTokens:0,prestige:0,achievements:{},daily:{date:'',kills:0,bosses:0,claimed:false},weekly:{week:'',kills:0,claimed:false}};
- const pr=player.progression;
- if(!pr.talents)pr.talents={dash:0,skill:0,crit:0,leech:0};
- for(const k of ['dash','skill','crit','leech'])pr.talents[k]=Math.max(0,Math.min(5,Math.floor(Number(pr.talents[k])||0)));
- pr.talentPoints=Math.max(0,Math.floor(Number(pr.talentPoints)||0));
- if(!Array.isArray(pr.pets))pr.pets=[];
- if(!pr.achievements)pr.achievements={};if(!Array.isArray(pr.unlockedLooks))pr.unlockedLooks=[];
- if(!pr.daily)pr.daily={date:'',kills:0,bosses:0,claimed:false};
- if(!pr.weekly)pr.weekly={week:'',kills:0,claimed:false};
- pr.modeTokens=Math.max(0,Math.floor(Number(pr.modeTokens)||0));pr.prestige=Math.max(0,Math.floor(Number(pr.prestige)||0));pr.bossKills=Math.max(0,Math.floor(Number(pr.bossKills??player.quests?.hunterKills)||0));pr.monsterKills=Math.max(0,Math.floor(Number(pr.monsterKills??player.totalKills)||0));
- const now=new Date(),day=now.toISOString().slice(0,10),week=`${now.getUTCFullYear()}-W${Math.ceil((((Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())-Date.UTC(now.getUTCFullYear(),0,1))/86400000)+new Date(Date.UTC(now.getUTCFullYear(),0,1)).getUTCDay()+1)/7)}`;
- if(pr.daily.date!==day)pr.daily={date:day,kills:0,bosses:0,claimed:false,bossClaimed:false};if(typeof pr.daily.bossClaimed!=='boolean')pr.daily.bossClaimed=false;if(typeof pr.daily.claimed!=='boolean')pr.daily.claimed=false;
- if(pr.weekly.week!==week)pr.weekly={week,kills:0,claimed:false};
-}
-function prog(){ensureProgression();return player.progression;}
-function equipped(slot){const id=player?.equipment?.[slot];return player?.inventory?.gear?.find(g=>g.id===id)||null;}
-function gearDamage(mult=1,isSkill=false){const pieces=['weapon','armor','charm'].map(equipped).filter(Boolean),pr=prog(),damageBonus=pieces.reduce((n,g)=>n+(g.damagePct||0),0),skillBonus=pieces.reduce((n,g)=>n+(g.skillPct||0),0);let v=player.damage*(1+player.damageUpgrade*.18)*(1+damageBonus+(pr.prestige||0)*.05);if(isSkill)v*=1+(pr.talents.skill||0)*.07+skillBonus;return Math.max(1,Math.round(v*mult));}
-function playerDefense(){const pieces=['weapon','armor','charm'].map(equipped).filter(Boolean);return Math.max(0,Number(player.defense)||0)+pieces.reduce((n,g)=>n+(g.defense||0),0);}
-function rollRarity(tier){const r=Math.random()*100;if(tier==='boss')return r<10?'Legendary':r<45?'Epic':r<88?'Rare':'Common';if(tier==='mini')return r<2?'Legendary':r<17?'Epic':r<55?'Rare':'Common';return r<.7?'Legendary':r<5.7?'Epic':r<28?'Rare':'Common';}
-function makeGear(name,slot,rarity,stats={}){return {id:`g${Date.now().toString(36)}${Math.random().toString(36).slice(2,7)}`,name,slot,rarity,damagePct:Math.round((stats.damagePct||0)*1000)/1000,defense:Math.round(stats.defense||0),skillPct:Math.round((stats.skillPct||0)*1000)/1000,critPct:Math.round((stats.critPct||0)*1000)/1000,lifeSteal:Math.round((stats.lifeSteal||0)*1000)/1000};}
-function grantGearDrop(m,tier){
- let chance=tier==='boss'?.58:tier==='mini'?.24:.085;if(Math.random()>chance)return null;
- const signature=BOSS_GEAR[m.name]||BOSS_GEAR[m.baseName];let item;
- if(signature&&Math.random()<(tier==='boss'?.72:.25)){item=makeGear(signature.name,signature.slot,signature.rarity,signature);}
- else{const rarity=rollRarity(tier),slot=['weapon','armor','charm'][Math.floor(Math.random()*3)],prefix={Common:['Worn','Simple','Field'],Rare:['Runed','Tempered','Veteran'],Epic:['Arcane','Prismatic','Fabled'],Legendary:['Mythic','Sovereign','Celestial']}[rarity][Math.floor(Math.random()*3)],base={weapon:'Blade',armor:'Guard',charm:'Talisman'}[slot],scale=GEAR_RARITY[rarity].mult*(1+Math.min(1.2,player.level/220));item=makeGear(`${prefix} ${base}`,slot,rarity,{damagePct:slot==='weapon'?.035*scale:0,defense:slot==='armor'?Math.round(2*scale):0,skillPct:slot==='charm'?.035*scale:0,critPct:slot==='charm'?.012*scale:0});}
- player.inventory.gear.unshift(item);if(player.inventory.gear.length>80)player.inventory.gear.length=80;return item;
-}
-function materialForMonster(m){const n=(m.name+' '+m.type).toLowerCase();if(n.includes('slime'))return'slimeGel';if(n.includes('frost')||n.includes('glacier')||n.includes('snow')||n.includes('ice'))return'frostShard';if(n.includes('void')||n.includes('shadow')||n.includes('night')||n.includes('sovereign'))return'voidCore';if(n.includes('crystal')||n.includes('stone')||n.includes('golem')||n.includes('treant'))return'crystalFragment';if(n.includes('ember')||n.includes('magma')||n.includes('inferno')||n.includes('cinder')||n.includes('drake'))return'emberCore';if(n.includes('kraken')||n.includes('tide')||n.includes('abyss')||n.includes('serpent')||n.includes('crab'))return'abyssalScale';if(n.includes('dune')||n.includes('sand')||n.includes('pharaoh')||n.includes('wyrm'))return'duneFiber';return'monsterEssence';}
-function grantKillProgression(m,tier){ensureProgression();const pr=prog(),key=materialForMonster(m),qty=(tier==='boss'?5:tier==='mini'?2:1)+Math.floor(Math.random()*(tier==='boss'?4:3));player.inventory.materials[key]=(player.inventory.materials[key]||0)+qty;const gear=grantGearDrop(m,tier);let pet=null;if(Math.random()<(tier==='boss'?.18:tier==='mini'?.045:.006)){pet={id:`pet${Date.now().toString(36)}${Math.random().toString(36).slice(2,5)}`,name:['Ember Sprite','Frost Cub','Mossling','Void Wisp','Tide Pup'][Math.floor(Math.random()*5)],level:1,damage:Math.max(5,Math.round(player.damage*.22)),xp:0};pr.pets.push(pet);if(!pr.activePet)pr.activePet=pet.id;}
- updateProgressChallenges(tier);const parts=[`+${qty} ${PROG_MATERIALS[key]}`];if(gear)parts.push(`${gear.rarity} ${gear.name} dropped!`);if(pet)parts.push(`Companion found: ${pet.name}!`);if(parts.length>1||tier!=='normal')toast(parts.join(' · '));return {gear,pet,material:key,qty};
-}
-function updateProgressChallenges(tier){const pr=prog();pr.daily.kills++;pr.weekly.kills++;if(tier!=='normal')pr.daily.bosses++;pr.monsterKills++;if(tier!=='normal')pr.bossKills++;const kills=pr.monsterKills,bosses=pr.bossKills;const goals=[['first10',10,'10 monsters defeated'],['hunter50',50,'50 monsters defeated'],['century',100,'100 monsters defeated']];for(const [id,n,label] of goals)if(kills>=n&&!pr.achievements[id]){pr.achievements[id]=true;player.coins+=n===10?150:n===50?500:1200;toast(`Achievement unlocked: ${label}!`);}if(bosses>=5&&!pr.achievements.boss5){pr.achievements.boss5=true;pr.modeTokens+=2;toast('Achievement unlocked: Boss Breaker! +2 Rush Tokens.');}if(player.inventory.gear.length>=10&&!pr.achievements.gear10){pr.achievements.gear10=true;pr.modeTokens+=2;toast('Achievement unlocked: Collector! +2 Rush Tokens.');}}
-function equipGear(id){const g=player.inventory.gear.find(x=>x.id===id);if(!g)return;player.equipment[g.slot]=g.id;toast(`${g.name} equipped in ${g.slot}.`);updateHud();persist();openProgression();}
-function spendTalent(key){const pr=prog(),max=5;if(pr.talentPoints<=0||!['dash','skill','crit','leech'].includes(key)||pr.talents[key]>=max){toast('Cannot upgrade that talent right now.');return;}pr.talentPoints--;pr.talents[key]++;persist();openProgression('skills');}
-function craftGear(recipe){const forge=nearObject();if(!forge||forge.id!=='obsidianForge'){toast('Crafting is only available at the Obsidian Forge in Ashen Reach.');return;}const recipes={frost:{name:'Frostforged Edge',slot:'weapon',cost:{frostShard:6,monsterEssence:3},stats:{damagePct:.16,skillPct:.04}},bastion:{name:'Crystal Bastion',slot:'armor',cost:{crystalFragment:7,slimeGel:4},stats:{defense:12}},void:{name:'Voidbound Charm',slot:'charm',cost:{voidCore:5,emberCore:4},stats:{skillPct:.18,critPct:.04}},tide:{name:'Tidecaller Charm',slot:'charm',cost:{abyssalScale:6,duneFiber:4},stats:{skillPct:.12,lifeSteal:.06}}};const r=recipes[recipe];if(!r)return;for(const [k,v] of Object.entries(r.cost))if((player.inventory.materials[k]||0)<v){toast(`Need more ${PROG_MATERIALS[k]}.`);return;}for(const [k,v] of Object.entries(r.cost))player.inventory.materials[k]-=v;const g=makeGear(r.name,r.slot,'Epic',r.stats);player.inventory.gear.unshift(g);toast(`Crafted Epic ${g.name}!`);persist();openProgression('forge');}
-function startMode(kind){if(online){toast('Boss Rush and Endless Tower are currently solo modes. Disconnect from multiplayer to start.');return;}if(!['rush','tower'].includes(kind))return;prog();player.progression.modeRun={kind,wave:0,active:true};monsters=monsters.filter(m=>!m.modeMob);closeModal();spawnModeEnemy();toast(kind==='rush'?'Boss Rush started! Defeat each boss in order.':'Endless Tower started! Survive every floor.');persist();}
-function spawnModeEnemy(){const run=player?.progression?.modeRun;if(!run?.active)return;const bosses=MONSTER_SEEDS.filter(a=>a[8]==='boss'||['boss','crystalGuardian','emberDrake','abyssalBehemoth'].includes(a[2]));const minis=MONSTER_SEEDS.filter(a=>a[8]==='mini');let seed;if(run.kind==='rush')seed=bosses[run.wave%bosses.length];else seed=run.wave%4===3?bosses[Math.floor(run.wave/4)%bosses.length]:minis[(run.wave*3)%minis.length];if(!seed){run.active=false;return;}const scale=run.kind==='tower'?1+run.wave*.16:1+run.wave*.04;const [sid,name,type,, ,hp,damage,coins]=seed;const mob={id:`mode-${run.kind}-${run.wave}-${Date.now()}`,name:`${name} · ${run.kind==='rush'?'Rush':'Floor '+(run.wave+1)}`,baseName:name,type,x:Math.max(100,Math.min(W-100,player.x+170)),y:Math.max(100,Math.min(H-100,player.y+90)),maxHp:Math.round(hp*scale),hp:Math.round(hp*scale),damage:Math.round(damage*scale),coins:Math.round(coins*(1+run.wave*.08)),tier:'boss',alive:true,respawnAt:0,modeMob:true};monsters.push(mob);run.currentId=mob.id;addBanner(run.kind==='rush'?'BOSS RUSH':'ENDLESS TOWER',`Wave ${run.wave+1} · ${mob.name}`,'#ffd36b',2400);}
-function advanceMode(m){const run=player?.progression?.modeRun;if(!run?.active||!m.modeMob)return;run.wave++;player.progression.modeTokens+=run.kind==='rush'?2:1;player.coins+=run.kind==='rush'?300:100+run.wave*25;addBanner('WAVE CLEARED',`+${run.kind==='rush'?2:1} Rush Token`,'#ffe08a',1800);if(run.kind==='rush'&&run.wave>=MONSTER_SEEDS.filter(a=>a[8]==='boss'||['boss','crystalGuardian','emberDrake','abyssalBehemoth'].includes(a[2])).length){run.active=false;run.completed=true;player.progression.modeTokens+=5;player.coins+=2000;toast('BOSS RUSH COMPLETE! +5 bonus tokens and 2,000 coins!');}else setTimeout(()=>{if(gameOn&&player?.progression?.modeRun?.active)spawnModeEnemy();},1100);persist();}
-function equipPet(id){const pet=prog().pets.find(p=>p.id===id);if(!pet)return;player.progression.activePet=id;toast(`${pet.name} is now your companion.`);persist();openProgression('pets');}
-let lastPetAttack=0;
-function tickCompanion(now){const pet=player?.progression?.pets?.find(p=>p.id===player.progression.activePet);if(!pet||now-lastPetAttack<4800)return;const target=closestMonster(270);if(!target)return;lastPetAttack=now;const dmg=Math.max(1,Math.round(pet.damage*(1+Math.max(0,pet.level-1)*.06)));pet.xp=(pet.xp||0)+20;const petNeed=100+(pet.level||1)*50;while(pet.xp>=petNeed){pet.xp-=petNeed;pet.level=(pet.level||1)+1;pet.damage+=2;toast(`${pet.name} reached Level ${pet.level}!`);}addEffect('ring',target.x,target.y,'#a9e8ff',360,{radius:10,expand:28});spawnText(target.x,target.y-50,`-${dmg} 🐾`,'#a9e8ff');if(online)sendNet({type:'attack',targetId:target.id,damage:dmg});else damageMonster(target,dmg);}
-function buyTokenReward(id){const pr=prog();const rewards={rushblade:{cost:8,run:()=>player.inventory.gear.unshift(makeGear('Rush Champion Blade','weapon','Legendary',{damagePct:.28,critPct:.04}))},starweave:{cost:8,run:()=>player.inventory.gear.unshift(makeGear('Starweave Aegis','armor','Legendary',{defense:24,skillPct:.05}))},aurora:{cost:4,run:()=>{pr.unlockedLooks.push('#64cfff');player.outfit='#64cfff';}},voidlook:{cost:4,run:()=>{pr.unlockedLooks.push('#9d72ff');player.outfit='#9d72ff';}}};const r=rewards[id];if(!r)return;if(pr.modeTokens<r.cost){toast(`You need ${r.cost} Rush Tokens.`);return;}pr.modeTokens-=r.cost;r.run();toast('Rush reward unlocked!');persist();openProgression();}
-function openProgression(tab='overview'){
- ensureProgression();const pr=player.progression,mat=player.inventory.materials,gear=player.inventory.gear.slice(0,14),pets=pr.pets;
- const gearRows=gear.length?gear.map(g=>`<div class="shopItem"><div><b style="color:${GEAR_RARITY[g.rarity]?.color||'#fff'}">${g.rarity} · ${g.name}</b><p>${g.slot} · ${g.damagePct?`+${Math.round(g.damagePct*100)}% damage `:''}${g.defense?`+${g.defense} defense `:''}${g.skillPct?`+${Math.round(g.skillPct*100)}% skill `:''}${g.critPct?`+${Math.round(g.critPct*100)}% crit `:''}${g.lifeSteal?`${Math.round(g.lifeSteal*100)}% life steal`:''}</p></div><button data-equip="${g.id}" class="gold">Equip</button></div>`).join(''):'<p class="muted">No gear yet. Defeat monsters and bosses to find drops.</p>';
- const talentRows=[['dash','Dash cooldown',`-10% cooldown per point · ${pr.talents.dash}/5`],['skill','Skill damage',`+7% skill damage per point · ${pr.talents.skill}/5`],['crit','Critical chance',`+2.5% critical chance per point · ${pr.talents.crit}/5`],['leech','Life steal',`Heal for 2% of damage per point · ${pr.talents.leech}/5`]].map(([k,n,d])=>`<div class="shopItem"><div><b>${n}</b><p>${d}</p></div><button data-talent="${k}" ${pr.talentPoints<=0||pr.talents[k]>=5?'disabled':''}>+1 point</button></div>`).join('');
- const materialRows=Object.entries(PROG_MATERIALS).map(([k,n])=>`<div class="listRow"><span>${n}</span><b>×${mat[k]||0}</b></div>`).join('');
- const petRows=pets.length?pets.map(p=>`<div class="shopItem"><div><b>🐾 ${p.name} · Lv. ${p.level}</b><p>Companion damage ${p.damage}${pr.activePet===p.id?' · Active':''}</p></div><button data-pet="${p.id}" ${pr.activePet===p.id?'disabled':''}>${pr.activePet===p.id?'Active':'Equip'}</button></div>`).join(''):'<p class="muted">Companions are rare drops from monsters and bosses.</p>';
- const daily=pr.daily,weekly=pr.weekly;
- const html=`<div class="eyebrow">ADVENTURER PROGRESSION</div><h1>Progression</h1><p class="sub">Build a loadout, gather materials, grow talents and earn Rush Tokens. Your old character save is retained.</p>
- <div class="sectionTitle">⚔ Equipped gear</div>${['weapon','armor','charm'].map(slot=>{const g=equipped(slot);return `<div class="listRow"><span>${slot[0].toUpperCase()+slot.slice(1)}</span><b>${g?g.name:'Empty'}</b></div>`}).join('')}
- <div class="sectionTitle">🎒 Gear drops</div>${gearRows}
- <div class="sectionTitle">🧱 Materials</div>${materialRows}
- <div class="sectionTitle">⚒ Obsidian Forge · Crafting</div><p class="sub">Crafting recipes consume materials and create Epic equipment.</p>${[['frost','Frostforged Edge','6 Frost Shards + 3 Monster Essence'],['bastion','Crystal Bastion','7 Crystal Fragments + 4 Slime Gel'],['void','Voidbound Charm','5 Void Cores + 4 Ember Cores'],['tide','Tidecaller Charm','6 Abyssal Scales + 4 Dune Fiber']].map(([id,n,c])=>`<div class="shopItem"><div><b>${n}</b><p>${c}</p></div><button data-craft="${id}" class="gold">Craft</button></div>`).join('')}
- <div class="sectionTitle">🌳 Skill tree · ${pr.talentPoints} talent points</div>${talentRows}
- <div class="sectionTitle">🐾 Pets & companions</div>${petRows}
- ${pr.unlockedLooks.length?`<div class="sectionTitle">🎨 Unlocked outfits</div>${pr.unlockedLooks.map(c=>`<div class="shopItem"><div><b>Exclusive outfit</b><p>${c.toLowerCase()==='#64cfff'?'Aurora Cyan':'Void Violet'}</p></div><button data-look="${c}" ${player.outfit===c?'disabled':''}>${player.outfit===c?'Equipped':'Equip'}</button></div>`).join('')}`:''}<div class="sectionTitle">🏆 Boss Rush & Endless Tower</div><p class="sub">Solo challenge modes. Boss Rush runs through every major boss; Endless Tower scales every floor.</p><div class="shopItem"><div><b>Rush Tokens</b><p>Balance: ${pr.modeTokens} · Earned from Boss Rush, Endless Tower and achievements.</p></div></div><div class="shopItem"><div><b>Rush Champion Blade</b><p>Legendary weapon · +28% damage · 8 tokens</p></div><button data-token="rushblade">Buy</button></div><div class="shopItem"><div><b>Starweave Aegis</b><p>Legendary armor · +24 defense · 8 tokens</p></div><button data-token="starweave">Buy</button></div><div class="shopItem"><div><b>Aurora Outfit</b><p>Exclusive cyan outfit color · 4 tokens</p></div><button data-token="aurora" ${pr.unlockedLooks.includes('#64cfff')?'disabled':''}>Buy</button></div><div class="shopItem"><div><b>Voidglow Outfit</b><p>Exclusive violet outfit color · 4 tokens</p></div><button data-token="voidlook" ${pr.unlockedLooks.includes('#9d72ff')?'disabled':''}>Buy</button></div><div class="fieldrow"><button class="gold" id="startRush" ${pr.modeRun?.active?'disabled':''}>Start Boss Rush</button><button id="startTower" ${pr.modeRun?.active?'disabled':''}>Start Endless Tower</button>${pr.modeRun?.active?`<button class="danger" id="leaveMode">Leave run</button>`:''}</div>${pr.modeRun?.active?`<p class="notice">Active: ${pr.modeRun.kind==='rush'?'Boss Rush':'Endless Tower'} · Wave ${pr.modeRun.wave+1}</p>`:''}
- <div class="sectionTitle">📅 Daily & weekly challenges</div><div class="shopItem"><div><b>Daily: Monster Hunter</b><p>Defeat 3 monsters · ${Math.min(3,daily.kills)}/3 · Reward: 4 random materials</p></div>${daily.claimed?'<span class="pill">Claimed</span>':daily.kills>=3?'<button id="claimDaily" class="gold">Claim</button>':'<span class="pill">In progress</span>'}</div><div class="shopItem"><div><b>Daily: Boss Tracker</b><p>Defeat 1 boss or mini boss · ${Math.min(1,daily.bosses)}/1 · Reward: 1 Epic gear roll</p></div>${daily.bossClaimed?'<span class="pill">Claimed</span>':daily.bosses>=1?'<button id="claimDailyBoss" class="gold">Claim</button>':'<span class="pill">In progress</span>'}</div><div class="shopItem"><div><b>Weekly: Frontier Cleanup</b><p>Defeat 20 monsters · ${Math.min(20,weekly.kills)}/20 · Reward: 8 Rush Tokens</p></div>${weekly.claimed?'<span class="pill">Claimed</span>':weekly.kills>=20?'<button id="claimWeekly" class="gold">Claim</button>':'<span class="pill">In progress</span>'}</div>
- <div class="sectionTitle">🏅 Achievements</div>${[['first10','Monster Rookie','Defeat 10 monsters'],['hunter50','Seasoned Hunter','Defeat 50 monsters'],['century','Frontier Legend','Defeat 100 monsters'],['boss5','Boss Breaker','Defeat 5 bosses or mini bosses'],['gear10','Collector','Collect 10 gear drops']].map(([id,n,d])=>`<div class="listRow"><span>${n}<small class="muted"> · ${d}</small></span><b>${pr.achievements[id]?'✓ Complete':'In progress'}</b></div>`).join('')}
- <div class="sectionTitle">♻ Prestige</div><div class="notice">Reach Player Level 250 to prestige. Prestige resets player level, base combat growth and talents, but keeps your element mastery, gear, materials and pets. Each prestige grants +5% permanent damage and a title.</div><div class="listRow"><span>Prestige rank</span><b>${pr.prestige}</b></div><button id="prestigeBtn" class="gold" ${player.level<250?'disabled':''}>Prestige ${player.level<250?`(Level ${player.level}/250)`:'now'}</button>
- <div class="modalActions"><button id="progressBack" class="secondary">Back to menu</button></div>`;
- openModal(html);
- $('progressBack').onclick=openMenu;
- $('modalContent').querySelectorAll('[data-equip]').forEach(b=>b.onclick=()=>equipGear(b.dataset.equip));
- $('modalContent').querySelectorAll('[data-talent]').forEach(b=>b.onclick=()=>spendTalent(b.dataset.talent));
- $('modalContent').querySelectorAll('[data-craft]').forEach(b=>b.onclick=()=>craftGear(b.dataset.craft));
- $('modalContent').querySelectorAll('[data-pet]').forEach(b=>b.onclick=()=>equipPet(b.dataset.pet));
- $('modalContent').querySelectorAll('[data-token]').forEach(b=>b.onclick=()=>buyTokenReward(b.dataset.token));
- $('modalContent').querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{player.outfit=b.dataset.look;sendNet({type:'profile',name:player.name,skin:player.skin,outfit:player.outfit,element:player.element,level:player.level});persist();openProgression();});
- $('startRush').onclick=()=>startMode('rush');$('startTower').onclick=()=>startMode('tower');
- const leave=$('leaveMode');if(leave)leave.onclick=()=>{player.progression.modeRun={active:false};monsters=monsters.filter(m=>!m.modeMob);persist();openProgression();};
- const cd=$('claimDaily');if(cd)cd.onclick=()=>{daily.claimed=true;for(const k of ['slimeGel','monsterEssence','crystalFragment','frostShard'])mat[k]=(mat[k]||0)+1;toast('Daily challenge claimed! +4 materials.');persist();openProgression();};
- const cdb=$('claimDailyBoss');if(cdb)cdb.onclick=()=>{daily.bossClaimed=true;const g=makeGear('Daily Champion Relic','charm','Epic',{skillPct:.12,critPct:.035});player.inventory.gear.unshift(g);toast('Daily boss challenge complete! Epic gear earned.');persist();openProgression();};
- const cw=$('claimWeekly');if(cw)cw.onclick=()=>{weekly.claimed=true;pr.modeTokens+=8;toast('Weekly challenge claimed! +8 Rush Tokens.');persist();openProgression();};
- $('prestigeBtn').onclick=()=>{if(player.level<250)return;if(!confirm('Prestige now? Your level, base damage/HP growth and talent tree will reset. Gear, materials, pets and element mastery stay.'))return;pr.prestige++;player.prestigeTitle=['Reborn','Ascendant','Eternal','Mythic','Transcendent'][Math.min(4,pr.prestige-1)];player.level=1;player.xp=0;player.maxHp=100;player.hp=100;player.damage=18;player.defense=0;player.speed=190;player.damageUpgrade=0;player.hpUpgrade=0;player.speedUpgrade=0;pr.talents={dash:0,skill:0,crit:0,leech:0};pr.talentPoints=0;toast(`Prestige ${pr.prestige}! Permanent +5% damage and new title earned.`);persist();openProgression();};
-}
-function openForge(){openProgression('forge');}
-
 function updateWorldStatus(){const el=$('worldStatus');if(!el)return;const count=online?remotePlayers.size+1:0;el.textContent=online?`● Online ${count}`:'● Offline';el.classList.toggle('online',online);el.title=online?`${count} adventurer${count===1?'':'s'} in this world`:'Reconnecting to shared world';}
 
 function elem(){return ELEMENTS.find(e=>e.id===player.element)||ELEMENTS[0];}
 function rank(){if(player.elementLevel>=200&&player.trialDone)return 'V4';if(player.elementLevel>=100&&player.challengeDone)return 'V3';if(player.elementLevel>=50)return 'V2';return 'V1';}
 function xpNeed(){return 100+player.level*30;}
 function masteryNeed(){return player.elementLevel<50?50-player.elementXp%50:player.elementLevel<100?50-player.elementXp%50:100-player.elementXp%100;}
-function addXP(amount){player.xp+=amount;while(player.xp>=xpNeed()&&player.level<250){player.xp-=xpNeed();player.level++;player.maxHp+=5;player.hp=Math.min(player.maxHp,player.hp+20);player.damage+=1;if(player.progression)player.progression.talentPoints=(player.progression.talentPoints||0)+1;toast(`Level up! You are now level ${player.level}. +1 talent point.`);sfx('level');spawnText(player.x,player.y-36,'LEVEL UP! +1 TALENT','#ffe08b');}if(player.level>=250)player.xp=Math.min(player.xp,xpNeed()-1);}
+function addXP(amount){if(player.level>=LEVEL_CAP){player.xp=0;return;}player.xp+=amount;while(player.level<LEVEL_CAP&&player.xp>=xpNeed()){player.xp-=xpNeed();player.level++;player.hpBase+=5;player.damage+=1;recalcStats();player.hp=Math.min(player.maxHp,player.hp+20);heroEvent('level',1);toast(`Level up! You are now level ${player.level}.`);sfx('level');spawnText(player.x,player.y-36,'LEVEL UP!','#ffe08b');}if(player.level>=LEVEL_CAP)player.xp=0;}
 function addElementXP(amount){amount=Number(amount)||0;let leveled=false;player.elementXp+=amount;while(player.elementXp>=50){player.elementXp-=50;player.elementLevel+=50;leveled=true;toast(`Element level ${player.elementLevel}!`);spawnText(player.x,player.y-52,`ELEMENT +50`,elem().color);}if(leveled)checkEvolution();}
 function checkEvolution(){if(player.elementLevel===50)toast('V2 unlocked! Your element evolves.');if(player.elementLevel===100&&!player.challengeDone)toast('Element level 100 reached. Find the Trial Keeper for your V3 challenge.');if(player.elementLevel===200&&!player.trialDone)toast('Element level 200 reached. Find the Ancient Gate for your V4 trial.');}
 function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300);}
@@ -441,8 +344,7 @@ function drawPlayer(p,camX,camY,local=false){
  ctx.restore();ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillStyle=local?'#fff5c7':'#dcf2ff';ctx.fillText(p.name||'Player',x,y-34);
  if(local){ctx.strokeStyle=element.color+'aa';ctx.lineWidth=2;ctx.globalAlpha=.7+.2*Math.sin(now/260);ctx.beginPath();ctx.arc(x,y,25+Math.sin(now/300)*1.8,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
 }
-function drawCompanion(camX,camY,now){const pet=player?.progression?.pets?.find(p=>p.id===player.progression.activePet);if(!pet)return;const a=now*.0015,wx=player.x+Math.cos(a)*34,wy=player.y+20+Math.sin(a*1.3)*10,x=wx-camX,y=wy-camY,col=pet.name==='Ember Sprite'?'#ff9668':pet.name==='Frost Cub'?'#a9ecff':pet.name==='Mossling'?'#8ee39b':pet.name==='Void Wisp'?'#c29aff':'#65d9ff';ctx.save();ctx.shadowColor=col;ctx.shadowBlur=LOW_END?2:13;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(x-5,y-7,3.5,0,Math.PI*2);ctx.arc(x+5,y-7,3.5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f5ffff';ctx.beginPath();ctx.arc(x-2.5,y-1,1.6,0,Math.PI*2);ctx.arc(x+2.5,y-1,1.6,0,Math.PI*2);ctx.fill();ctx.restore();}
-function render(now){if(!gameOn)return;if(LOW_END&&now-lastRenderAt<28)return;lastRenderAt=now;const coarse=LOW_END||window.matchMedia('(hover:none),(pointer:coarse)').matches;const shakeX=(Math.random()-.5)*screenShake,shakeY=(Math.random()-.5)*screenShake;screenShake*=.84;if(screenShake<.25)screenShake=0;const camX=Math.max(0,Math.min(W-viewW,player.x-viewW/2+shakeX)),camY=Math.max(0,Math.min(H-viewH,player.y-viewH/2+shakeY));ctx.clearRect(0,0,viewW,viewH);drawWorld(camX,camY,now);drawBossFx(camX,camY);monsters.forEach(m=>drawMonster(m,camX,camY,now));for(const p of remotePlayers.values())drawPlayer(p,camX,camY,false);drawPlayer(player,camX,camY,true);drawCompanion(camX,camY,now);drawProjectiles(camX,camY);drawCombatEffects(now,camX,camY);
+function render(now){if(!gameOn)return;if(LOW_END&&now-lastRenderAt<28)return;lastRenderAt=now;const coarse=LOW_END||window.matchMedia('(hover:none),(pointer:coarse)').matches;const shakeX=(Math.random()-.5)*screenShake,shakeY=(Math.random()-.5)*screenShake;screenShake*=.84;if(screenShake<.25)screenShake=0;const camX=Math.max(0,Math.min(W-viewW,player.x-viewW/2+shakeX)),camY=Math.max(0,Math.min(H-viewH,player.y-viewH/2+shakeY));ctx.clearRect(0,0,viewW,viewH);drawWorld(camX,camY,now);drawBossFx(camX,camY);monsters.forEach(m=>drawMonster(m,camX,camY,now));for(const p of remotePlayers.values())drawPlayer(p,camX,camY,false);drawPlayer(player,camX,camY,true);drawPet(camX,camY);drawProjectiles(camX,camY);drawCombatEffects(now,camX,camY);
  particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.shadowColor=p.color;ctx.shadowBlur=LOW_END?0:7;ctx.beginPath();ctx.arc(p.x-camX,p.y-camY,p.size*(.5+Math.max(0,p.life)),0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.globalAlpha=1;});floatingTexts.forEach(t=>{ctx.globalAlpha=Math.max(0,t.life);ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.strokeStyle='#06101c';ctx.lineWidth=3;ctx.strokeText(t.text,t.x-camX,t.y-camY);ctx.fillStyle=t.color;ctx.fillText(t.text,t.x-camX,t.y-camY);ctx.globalAlpha=1;});
  // Boss health bar for the nearest mini boss / boss in range.
  {let tg=null,bd=560;for(const m of monsters){if(!m.alive||tierOf(m)==='normal')continue;const d=Math.hypot(player.x-m.x,player.y-m.y);if(d<bd){tg=m;bd=d;}}
@@ -469,7 +371,7 @@ function stopGameLoops(){
  if(renderFrameId)cancelAnimationFrame(renderFrameId);
  tickFrameId=0;renderFrameId=0;
 }
-function updateHud(){if(!player)return;$('hudName').textContent=player.name;$('hpBar').style.width=Math.max(0,player.hp/player.maxHp*100)+'%';$('hpText').textContent=`${Math.ceil(player.hp)}/${player.maxHp}`;$('xpBar').style.width=player.xp/xpNeed()*100+'%';$('xpText').textContent=`${Math.floor(player.xp)}/${xpNeed()}`;$('masteryBar').style.width=Math.min(100,player.elementXp/50*100)+'%';$('masteryText').textContent=`${player.elementLevel}/200`;$('levelText').textContent=`Player Lv. ${player.level}`;$('elementText').textContent=`${elem().icon} ${elem().name} · Element Lv. ${player.elementLevel}`;$('versionTag').textContent=rank();$('coinsText').textContent='🪙 '+player.coins.toLocaleString();$('skillIcon').textContent=elem().icon;$('touchSkillIcon').textContent=elem().icon;$('skillName').textContent=elem().skill;$('attackBtn').disabled=false;$('skillBtn').disabled=Date.now()<(player.skillReady||0);$('touchSkill').disabled=Date.now()<(player.skillReady||0);}
+function updateHud(){if(!player)return;$('hudName').textContent=player.name+(player.asc?' ✦'+player.asc:'');$('hpBar').style.width=Math.max(0,player.hp/player.maxHp*100)+'%';$('hpText').textContent=`${Math.ceil(player.hp)}/${player.maxHp}`;$('xpBar').style.width=player.xp/xpNeed()*100+'%';$('xpText').textContent=`${Math.floor(player.xp)}/${xpNeed()}`;$('masteryBar').style.width=Math.min(100,player.elementXp/50*100)+'%';$('masteryText').textContent=`${player.elementLevel}/200`;$('levelText').textContent=`Player Lv. ${player.level}`;$('elementText').textContent=`${elem().icon} ${elem().name} · Element Lv. ${player.elementLevel}`;$('versionTag').textContent=rank();$('coinsText').textContent='🪙 '+player.coins.toLocaleString();$('skillIcon').textContent=elem().icon;$('touchSkillIcon').textContent=elem().icon;$('skillName').textContent=elem().skill;$('attackBtn').disabled=false;$('skillBtn').disabled=Date.now()<(player.skillReady||0);$('touchSkill').disabled=Date.now()<(player.skillReady||0);}
 function startGame(load){
  if(load){
   const existing=loadSaved();
@@ -498,11 +400,11 @@ function startGame(load){
  }else{
   player=freshPlayer($('nameInput').value.trim()||'Adventurer',selectedElement,selectedSkin,$('outfitInput').value);player.openedChests=[];
  }
- ensureProgression();const resumeMode=!!player.progression?.modeRun?.active;player.hp=player.maxHp;player.shieldUntil=Date.now()+3000;
+ player.hp=player.maxHp;player.shieldUntil=Date.now()+3000;
  keys={};moveVector={x:0,y:0};stickPointer=null;playerMovingUntil=0;lastFootSparkAt=0;
  if($('stickKnob'))$('stickKnob').style.transform='translate(0,0)';
- chests.forEach((c,i)=>{c.opened=Array.isArray(player.openedChests)&&player.openedChests.includes(i);});worldObjects.forEach(o=>{if(o.kind==='resource')o.resourceReady=0;});currentChallenge=null;lastSkillBusy=false;lastDashBusy=false;hazards=[];projectiles=[];banners=[];dashUntil=0;dashReadyAt=0;hurtFlashUntil=0;hitStopUntil=0;cinematicUntil=0;
- initMonsters();gameOn=true;if(resumeMode)spawnModeEnemy();lastAutosave=performance.now();
+ chests.forEach((c,i)=>{c.opened=Array.isArray(player.openedChests)&&player.openedChests.includes(i);});worldObjects.forEach(o=>{if(o.kind==='resource')o.resourceReady=0;});heroReset();currentChallenge=null;lastSkillBusy=false;lastDashBusy=false;hazards=[];projectiles=[];banners=[];dashUntil=0;dashReadyAt=0;hurtFlashUntil=0;hitStopUntil=0;cinematicUntil=0;
+ initMonsters();gameOn=true;lastAutosave=performance.now();
  $('startScreen').classList.add('hidden');$('hud').classList.remove('hidden');$('modalOverlay').classList.add('hidden');
  updateHud();persist();connectOnline();
  toast(`Welcome, ${player.name}! Movement is ready.`);
@@ -539,22 +441,22 @@ function handleNetwork(m){if(m.type==='welcome'){myId=m.id;if(Array.isArray(m.mo
  if(m.type==='players'){(m.players||[]).forEach(p=>{if(p.id===myId)return;const old=remotePlayers.get(p.id);if(old)Object.assign(old,p);else remotePlayers.set(p.id,p);});for(const id of [...remotePlayers.keys()])if(!(m.players||[]).some(p=>p.id===id))remotePlayers.delete(id);updateWorldStatus();}
  if(m.type==='monsterUpdate'){const i=monsters.findIndex(x=>x.id===m.monster.id);const localAI={nextAttackAt:0,telegraphUntil:0,hitUntil:0,lungeUntil:0};const wasAlive=i>=0&&monsters[i].alive;if(i>=0)monsters[i]={...monsters[i],...m.monster};else monsters.push({...localAI,...m.monster});if(!m.monster.alive){if(wasAlive&&tierOf(m.monster)!=='normal')bossVictory(monsters[i]);burst(m.monster.x,m.monster.y,'#f6d17a',22);sfx('kill');screenShake=Math.max(screenShake,4);}}
  if(m.type==='combat'){const attacker=remotePlayers.get(m.playerId);const now=performance.now();const el=ELEMENTS.find(e=>e.id===(m.element||attacker?.element))||ELEMENTS[0];if(attacker){attacker.facing=m.facing||attacker.facing||1;if(m.attackType==='skill')attacker.castUntil=now+520;else attacker.attackUntil=now+230;}for(const id of (m.targets||[])){const mob=monsters.find(x=>x.id===id);if(mob&&mob.alive){mob.hitUntil=now+180;addEffect(m.attackType==='skill'?'ring':'slash',mob.x,mob.y,el.color,m.attackType==='skill'?520:260,{radius:18,expand:70,angle:Math.atan2((attacker?.y||mob.y)-mob.y,(attacker?.x||mob.x)-mob.x)});burst(mob.x,mob.y,el.color,m.attackType==='skill'?18:8);}}}
- if(m.type==='reward'){player.coins+=m.coins;addXP(m.xp);addElementXP(m.elementXp);grantKillProgression({name:m.monsterName||'Monster',type:m.monsterName||'monster'},m.tier||'normal');player.totalKills++;player.questKills++;player.quests.dailyKills++;const loot=m.tier&&m.tier!=='normal'?bossLoot(m.tier,m.monsterName||'Boss'):'';spawnText(player.x,player.y-46,`+${m.coins} coins`,'#ffe28c');toast(`${m.monsterName||'Monster'} defeated! +${m.coins} coins, +${m.xp} XP${loot}`);checkChallengeProgress();updateHud();persist();}
+ if(m.type==='reward'){player.coins+=m.coins;addXP(m.xp);addElementXP(m.elementXp);player.totalKills++;player.questKills++;player.quests.dailyKills++;onKill(monsters.find(x=>x.id===m.monsterId)||{type:'slime',name:m.monsterName,x:player.x,y:player.y,damage:20},m.tier||'normal',m.coins,m.xp);const loot=m.tier&&m.tier!=='normal'?bossLoot(m.tier,m.monsterName||'Boss'):'';spawnText(player.x,player.y-46,`+${m.coins} coins`,'#ffe28c');toast(`${m.monsterName||'Monster'} defeated! +${m.coins} coins, +${m.xp} XP${loot}`);checkChallengeProgress();updateHud();persist();}
  if(m.type==='chat'){addChat(m.name,m.text);}}
 function sendNet(data){if(socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data));}
 function addChat(name,text){const box=$('chatMessages');const line=document.createElement('div');line.className='chatline';line.textContent=`${name}: ${text}`;box.appendChild(line);while(box.children.length>12)box.removeChild(box.firstChild);box.scrollTop=box.scrollHeight;}
 function closestMonster(maxDist=115){let best=null,bd=maxDist;for(const m of monsters){if(!m.alive)continue;const d=Math.hypot(player.x-m.x,player.y-m.y);if(d<bd){best=m;bd=d;}}return best;}
-function doAttack(){if(!gameOn)return;const target=closestMonster(145);if(!target){toast('Move closer to a monster.');return;}const pr=prog(),gear=['weapon','armor','charm'].map(equipped).filter(Boolean),gearCrit=gear.reduce((n,g)=>n+(g.critPct||0),0);let damage=gearDamage(1,false);const crit=Math.random()<((pr.talents.crit||0)*.025+gearCrit);if(crit)damage=Math.round(damage*2);const angle=Math.atan2(target.y-player.y,target.x-player.x);player.facing=Math.cos(angle)<0?-1:1;player.attackUntil=performance.now()+230;addEffect('slash',target.x,target.y,elem().color,260,{angle});addEffect('impact',target.x,target.y,elem().color,240);burst(target.x,target.y,elem().color,15);screenShake=Math.max(screenShake,3.5);sfx('slash');spawnText(target.x,target.y-75,crit?`CRIT -${damage}`:`-${damage}`,crit?'#ffe27a':'#fff');const leech=(pr.talents.leech||0)*.02+gear.reduce((n,g)=>n+(g.lifeSteal||0),0);if(leech>0){const heal=Math.max(1,Math.round(damage*leech));player.hp=Math.min(player.maxHp,player.hp+heal);}if(tierOf(target)!=='normal')hitStopUntil=performance.now()+40;if(online){sendNet({type:'attack',targetId:target.id,damage});}else{damageMonster(target,damage);}}
-function damageMonster(m,damage){if(!m.alive)return;m.hp=Math.max(0,m.hp-damage);m.hitUntil=performance.now()+180;addEffect('impact',m.x,m.y,elem().color,230);sfx('hit');if(m.hp<=0){m.alive=false;const tr=tierOf(m);m.enraged=false;m.respawnAt=Date.now()+respawnMs(tr);player.coins+=m.coins;const xp=Math.max(100,m.damage*14)+player.level*3;addXP(xp);addElementXP(tr==='boss'?6:tr==='mini'?3:1);const lootText=tr!=='normal'?bossLoot(tr,m.name):'';grantKillProgression(m,tr);if(m.modeMob){m.respawnAt=0;advanceMode(m);}if(tr!=='normal')bossVictory(m);player.totalKills++;player.questKills++;player.quests.dailyKills++;spawnText(m.x,m.y-55,`+${m.coins} 🪙`,'#ffe08c');burst(m.x,m.y,'#ffe08c',34);addEffect('ring',m.x,m.y,'#ffe08c',600,{radius:20,expand:120});sfx('kill');screenShake=Math.max(screenShake,tr==='boss'?12:tr==='mini'?8:5);toast(`${tr==='boss'?'☠ BOSS ':tr==='mini'?'★ MINI BOSS ':''}${m.name} defeated! +${m.coins} coins, +${xp} XP${lootText}`);checkChallengeProgress();updateHud();persist();}else{screenShake=Math.max(screenShake,tierOf(m)==='boss'?5:2.5);updateHud();}}
-function doSkill(){if(!gameOn||Date.now()<(player.skillReady||0))return;const targets=monsters.filter(m=>m.alive&&Math.hypot(player.x-m.x,player.y-m.y)<250);if(!targets.length){toast('No monsters close enough for your skill.');return;}player.skillReady=Date.now()+5000;const damage=gearDamage(elem().mult,true);player.castUntil=performance.now()+520;addEffect('skill',player.x,player.y,elem().color,620,{element:player.element});burst(player.x,player.y,elem().color,48);sfx('skill');screenShake=Math.max(screenShake,6);for(const m of targets){const angle=Math.atan2(m.y-player.y,m.x-player.x);addEffect(player.element==='lightning'?'bolt':player.element==='shadow'?'rift':'impact',m.x,m.y,elem().color,player.element==='lightning'?420:320,{angle});if(player.element==='fire')addEffect('skill',m.x,m.y,elem().color,480,{element:'fire'});if(player.element==='ice')addEffect('skill',m.x,m.y,elem().color,500,{element:'ice'});if(player.element==='water')addEffect('skill',m.x,m.y,elem().color,520,{element:'water'});spawnText(m.x,m.y-78,`-${damage}`,elem().color);if(!online)damageMonster(m,damage);}if(online)sendNet({type:'skill',targets:targets.map(m=>m.id),damage});if(player.element==='earth'){player.shieldUntil=Date.now()+4500;addEffect('ring',player.x,player.y,'#c9a36b',700,{radius:28,expand:65});toast('Stoneguard! A shield protects you.');}else if(player.element==='light'){player.hp=Math.min(player.maxHp,player.hp+12);toast('Radiant Pulse! +12 HP');}else toast(`${elem().skill}!`);updateHud();}
+function doAttack(){if(!gameOn)return;const target=closestMonster(145);if(!target){toast('Move closer to a monster.');return;}const cd=calcDamage(target,false),damage=cd.damage;const angle=Math.atan2(target.y-player.y,target.x-player.x);player.facing=Math.cos(angle)<0?-1:1;player.attackUntil=performance.now()+230;addEffect('slash',target.x,target.y,elem().color,260,{angle});addEffect('impact',target.x,target.y,elem().color,240);burst(target.x,target.y,elem().color,15);screenShake=Math.max(screenShake,3.5);sfx('slash');spawnText(target.x,target.y-75,cd.crit?`CRIT -${damage}`:`-${damage}`,cd.crit?'#ffd36b':'#fff');healSteal(damage);if(tierOf(target)!=='normal')hitStopUntil=performance.now()+40;if(online&&!target.local){sendNet({type:'attack',targetId:target.id,damage});}else{damageMonster(target,damage);}}
+function damageMonster(m,damage){if(!m.alive)return;m.hp=Math.max(0,m.hp-damage);m.hitUntil=performance.now()+180;addEffect('impact',m.x,m.y,elem().color,230);sfx('hit');if(m.hp<=0){m.alive=false;const tr=tierOf(m);m.enraged=false;m.respawnAt=m.local?Infinity:Date.now()+respawnMs(tr);player.coins+=m.coins;const xp=m.local?0:Math.max(100,m.damage*14)+player.level*3;addXP(xp);addElementXP(tr==='boss'?6:tr==='mini'?3:1);const lootText=(tr!=='normal'&&!m.local)?bossLoot(tr,m.name):'';if(tr!=='normal')bossVictory(m);player.totalKills++;if(m.local)towerKill(m);else{player.questKills++;player.quests.dailyKills++;onKill(m,tr,m.coins,xp);}spawnText(m.x,m.y-55,`+${m.coins} 🪙`,'#ffe08c');burst(m.x,m.y,'#ffe08c',34);addEffect('ring',m.x,m.y,'#ffe08c',600,{radius:20,expand:120});sfx('kill');screenShake=Math.max(screenShake,tr==='boss'?12:tr==='mini'?8:5);toast(`${tr==='boss'?'☠ BOSS ':tr==='mini'?'★ MINI BOSS ':''}${m.name} defeated! +${m.coins} coins, +${xp} XP${lootText}`);checkChallengeProgress();updateHud();persist();}else{screenShake=Math.max(screenShake,tierOf(m)==='boss'?5:2.5);updateHud();}}
+function doSkill(){if(!gameOn||Date.now()<(player.skillReady||0))return;const targets=monsters.filter(m=>m.alive&&Math.hypot(player.x-m.x,player.y-m.y)<250);if(!targets.length){toast('No monsters close enough for your skill.');return;}player.skillReady=Date.now()+5000;const sk=calcDamage(targets[0],true),damage=sk.damage;player.castUntil=performance.now()+520;addEffect('skill',player.x,player.y,elem().color,620,{element:player.element});burst(player.x,player.y,elem().color,48);sfx('skill');screenShake=Math.max(screenShake,6);for(const m of targets){const angle=Math.atan2(m.y-player.y,m.x-player.x);addEffect(player.element==='lightning'?'bolt':player.element==='shadow'?'rift':'impact',m.x,m.y,elem().color,player.element==='lightning'?420:320,{angle});if(player.element==='fire')addEffect('skill',m.x,m.y,elem().color,480,{element:'fire'});if(player.element==='ice')addEffect('skill',m.x,m.y,elem().color,500,{element:'ice'});if(player.element==='water')addEffect('skill',m.x,m.y,elem().color,520,{element:'water'});spawnText(m.x,m.y-78,`-${damage}`,elem().color);if(!online||m.local)damageMonster(m,damage);}healSteal(damage*Math.min(3,targets.length));const rt=targets.filter(m=>!m.local);if(online&&rt.length)sendNet({type:'skill',targets:rt.map(m=>m.id),damage});if(player.element==='earth'){player.shieldUntil=Date.now()+4500;addEffect('ring',player.x,player.y,'#c9a36b',700,{radius:28,expand:65});toast('Stoneguard! A shield protects you.');}else if(player.element==='light'){player.hp=Math.min(player.maxHp,player.hp+12);toast('Radiant Pulse! +12 HP');}else toast(`${elem().skill}!`);updateHud();}
 function nearObject(){let best=null,dist=85;for(const o of worldObjects){const d=Math.hypot(player.x-o.x,player.y-o.y);if(d<dist){best=o;dist=d;}}for(let i=0;i<chests.length;i++){const c=chests[i],d=Math.hypot(player.x-c.x,player.y-c.y);if(d<dist){best={id:'chest'+i,kind:'chest',name:'Treasure chest',x:c.x,y:c.y,index:i};dist=d;}}return best;}
-function interact(){const o=nearObject();if(!o){toast('Nothing nearby. Explore the new regions to find shops, portals, chests and resources.');return;}nearbyTarget=o;sfx('ui');switch(o.kind){case'shop':if(o.id==='obsidianForge')openForge();else openShop(false);break;case'hiddenShop':player.discoveredHidden=true;openShop(true);break;case'shrine':openShrine();break;case'challenge':openChallenge();break;case'trial':openTrial();break;case'chest':openChest(o.index);break;case'resource':{const now=Date.now();if(o.resourceReady&&now<o.resourceReady){toast('This resource is still gathering energy.');break;}o.resourceReady=now+45000;const coins=55+player.level*2;player.coins+=coins;addXP(35);addElementXP(2);ensureProgression();const nodeMat=o.id==='crystalMine'?'crystalFragment':o.id==='volcanicCore'?'emberCore':'voidCore';player.inventory.materials[nodeMat]=(player.inventory.materials[nodeMat]||0)+2;burst(o.x,o.y,'#8beaff',LOW_END?8:16);spawnText(o.x,o.y-35,`+${coins} coins`,'#b9f5ff');toast(`Resource gathered! +${coins} coins, +35 XP, +2 ${PROG_MATERIALS[nodeMat]}.`);updateHud();persist();break;}case'portal':player.x=o.destX;player.y=o.destY;player.shieldUntil=Date.now()+1800;sendNet({type:'move',x:player.x,y:player.y,facing:player.facing,level:player.level});burst(player.x,player.y,elem().color,LOW_END?12:24);addEffect('ring',player.x,player.y,elem().color,700,{radius:20,expand:95});toast(`Travelled through ${o.name}!`);persist();break;}}
+function interact(){const o=nearObject();if(!o){toast('Nothing nearby. Explore the new regions to find shops, portals, chests and resources.');return;}nearbyTarget=o;sfx('ui');switch(o.kind){case'shop':openShop(false);break;case'tower':openTower();break;case'hiddenShop':player.discoveredHidden=true;openShop(true);break;case'shrine':openShrine();break;case'challenge':openChallenge();break;case'trial':openTrial();break;case'chest':openChest(o.index);break;case'resource':{const now=Date.now();if(o.resourceReady&&now<o.resourceReady){toast('This resource is still gathering energy.');break;}o.resourceReady=now+45000;const coins=55+player.level*2;player.coins+=coins;addXP(35);addElementXP(2);burst(o.x,o.y,'#8beaff',LOW_END?8:16);spawnText(o.x,o.y-35,`+${coins} coins`,'#b9f5ff');toast(`Resource gathered! +${coins} coins, +35 XP, +2 Element XP.`);updateHud();persist();break;}case'portal':player.x=o.destX;player.y=o.destY;player.shieldUntil=Date.now()+1800;sendNet({type:'move',x:player.x,y:player.y,facing:player.facing,level:player.level});burst(player.x,player.y,elem().color,LOW_END?12:24);addEffect('ring',player.x,player.y,elem().color,700,{radius:20,expand:95});toast(`Travelled through ${o.name}!`);persist();break;}}
 function openModal(html){clearMovementInput();$('modalContent').innerHTML=html;$('modalOverlay').classList.remove('hidden');}
 function closeModal(){$('modalOverlay').classList.add('hidden');updateHud();persist();}
 function openShop(hidden){const stock=[
  {id:'potion',name:'Health Potion',desc:'Restore 60 HP. Stacks in your bag.',cost:hidden?90:75,action:()=>{player.potions++;}},
  {id:'power',name:'Power Rune',desc:'Permanently increase basic attack damage by 18%.',cost:hidden?420:300,action:()=>{player.damageUpgrade++;}},
- {id:'heart',name:'Heart Charm',desc:'Gain +25 maximum HP and heal 25 HP.',cost:hidden?380:260,action:()=>{player.hpUpgrade++;player.maxHp+=25;player.hp=Math.min(player.maxHp,player.hp+25);}},
+ {id:'heart',name:'Heart Charm',desc:'Gain +25 maximum HP and heal 25 HP.',cost:hidden?380:260,action:()=>{player.hpUpgrade++;player.hpBase+=25;recalcStats();player.hp=Math.min(player.maxHp,player.hp+25);}},
  {id:'boots',name:'Swift Boots',desc:'Permanently increase movement speed by 8%.',cost:hidden?350:240,action:()=>{player.speedUpgrade++;player.speed+=15;}}
 ];
  let html=`<div class="eyebrow">${hidden?'A SECRET TRADER':'TOWN MARKET'}</div><h1>${hidden?'Wanderer Stall':'Frontier Supply'}</h1><p class="sub">Spend coins on upgrades. The hidden trader has slightly different prices.</p><div class="pill">🪙 ${player.coins.toLocaleString()} coins</div>`;
@@ -563,13 +465,13 @@ function openShop(hidden){const stock=[
  $('closeModal').onclick=closeModal;$('modalContent').querySelectorAll('[data-buy]').forEach(btn=>btn.onclick=()=>{const item=stock.find(s=>s.id===btn.dataset.buy);if(player.coins<item.cost){toast('Not enough coins.');return;}player.coins-=item.cost;item.action();toast(`${item.name} purchased!`);openShop(hidden);updateHud();persist();});}
 function openShrine(){let html=`<div class="eyebrow">ELEMENT SHRINE</div><h1>Change your element</h1><p class="sub">You can switch to any of the 10 elements. Every element has its own mastery level, which starts at 0 when you switch.</p><div class="notice">Current: ${elem().icon} ${elem().name} · Element Lv. ${player.elementLevel}. Switching will reset the current element's level to 0. Your player level and coins stay.</div><div class="elementGrid" style="margin-top:14px">`;
  ELEMENTS.forEach(e=>html+=`<div class="elementCard ${e.id===player.element?'selected':''}" data-element="${e.id}" style="--ec:${e.color}"><span class="emoji">${e.icon}</span><strong>${e.name}</strong><div class="muted" style="font-size:9px;margin-top:4px">${e.skill}</div></div>`);html+=`</div><div class="modalActions"><button class="secondary" id="closeModal">Cancel</button></div>`;openModal(html);$('closeModal').onclick=closeModal;$('modalContent').querySelectorAll('[data-element]').forEach(card=>card.onclick=()=>{const id=card.dataset.element;if(id===player.element){toast('You already use this element.');return;}if(!confirm(`Switch to ${ELEMENTS.find(e=>e.id===id).name}? Its mastery will start at level 0.`))return;player.element=id;player.elementLevel=0;player.elementXp=0;player.challengeDone=false;player.trialDone=false;currentChallenge=null;sendNet({type:'profile',name:player.name,skin:player.skin,outfit:player.outfit,element:player.element,level:player.level});persist();closeModal();toast(`${ELEMENTS.find(e=>e.id===id).name} selected. Element level reset to 0.`);});}
-function openChallenge(){let html=`<div class="eyebrow">V3 ELEMENT CHALLENGE</div><h1>The Keeper's Challenge</h1><p class="sub">Prove you have mastered the basics of ${elem().name}. Defeat 5 monsters anywhere in the world after accepting the challenge.</p><div class="notice">Requirement: Player level 100 and Element level 100. Reward: V3 evolution, 1,500 coins, and 2,000 XP.</div><div class="listRow"><span>Challenge status</span><b>${player.challengeDone?'Completed':currentChallenge?.type==='challenge'?`${currentChallenge.kills}/5 monsters`:'Not started'}</b></div><div class="modalActions">${!player.challengeDone&&player.level>=100&&player.elementLevel>=100?`<button class="gold" id="acceptChallenge">${currentChallenge?.type==='challenge'?'Continue challenge':'Accept challenge'}</button>`:''}<button class="secondary" id="closeModal">Close</button></div>`;openModal(html);$('closeModal').onclick=closeModal;const b=$('acceptChallenge');if(b)b.onclick=()=>{if(!currentChallenge||currentChallenge.type!=='challenge')currentChallenge={type:'challenge',kills:0,need:5};closeModal();toast('Challenge accepted! Defeat 5 monsters.');};if(!player.challengeDone&&(player.level<100||player.elementLevel<100))toast('You need Player Lv. 100 and Element Lv. 100.');}
-function openTrial(){let html=`<div class="eyebrow">V4 ELEMENT TRIAL</div><h1>The Ancient Trial</h1><p class="sub">The final evolution is sealed behind the Ancient Gate. Defeat 8 monsters to prove your strength and awaken V4.</p><div class="notice">Requirement: Player level 200, Element level 200, and V3 challenge completed. Reward: V4 evolution, 5,000 coins, and 8,000 XP.</div><div class="listRow"><span>Trial status</span><b>${player.trialDone?'Completed':currentChallenge?.type==='trial'?`${currentChallenge.kills}/8 monsters`:'Not started'}</b></div><div class="modalActions">${!player.trialDone&&player.level>=200&&player.elementLevel>=200&&player.challengeDone?`<button class="gold" id="acceptTrial">${currentChallenge?.type==='trial'?'Continue trial':'Begin trial'}</button>`:''}<button class="secondary" id="closeModal">Close</button></div>`;openModal(html);$('closeModal').onclick=closeModal;const b=$('acceptTrial');if(b)b.onclick=()=>{if(!currentChallenge||currentChallenge.type!=='trial')currentChallenge={type:'trial',kills:0,need:8};closeModal();toast('Ancient Trial started! Defeat 8 monsters.');};if(!player.trialDone&&(player.level<200||player.elementLevel<200||!player.challengeDone))toast('The Ancient Gate is still sealed.');}
+function openChallenge(){let html=`<div class="eyebrow">V3 ELEMENT CHALLENGE</div><h1>The Keeper's Challenge</h1><p class="sub">Prove you have mastered the basics of ${elem().name}. Defeat 5 monsters anywhere in the world after accepting the challenge.</p><div class="notice">Requirement: Element level 100. Reward: V3 evolution, 1,500 coins, and 2,000 XP.</div><div class="listRow"><span>Challenge status</span><b>${player.challengeDone?'Completed':currentChallenge?.type==='challenge'?`${currentChallenge.kills}/5 monsters`:'Not started'}</b></div><div class="modalActions">${!player.challengeDone&&player.elementLevel>=100?`<button class="gold" id="acceptChallenge">${currentChallenge?.type==='challenge'?'Continue challenge':'Accept challenge'}</button>`:''}<button class="secondary" id="closeModal">Close</button></div>`;openModal(html);$('closeModal').onclick=closeModal;const b=$('acceptChallenge');if(b)b.onclick=()=>{if(!currentChallenge||currentChallenge.type!=='challenge')currentChallenge={type:'challenge',kills:0,need:5};closeModal();toast('Challenge accepted! Defeat 5 monsters.');};if(!player.challengeDone&&(player.elementLevel<100))toast('You need Element Lv. 100.');}
+function openTrial(){let html=`<div class="eyebrow">V4 ELEMENT TRIAL</div><h1>The Ancient Trial</h1><p class="sub">The final evolution is sealed behind the Ancient Gate. Defeat 8 monsters to prove your strength and awaken V4.</p><div class="notice">Requirement: Element level 200 and V3 challenge completed. Reward: V4 evolution, 5,000 coins, and 8,000 XP.</div><div class="listRow"><span>Trial status</span><b>${player.trialDone?'Completed':currentChallenge?.type==='trial'?`${currentChallenge.kills}/8 monsters`:'Not started'}</b></div><div class="modalActions">${!player.trialDone&&player.elementLevel>=200&&player.challengeDone?`<button class="gold" id="acceptTrial">${currentChallenge?.type==='trial'?'Continue trial':'Begin trial'}</button>`:''}<button class="secondary" id="closeModal">Close</button></div>`;openModal(html);$('closeModal').onclick=closeModal;const b=$('acceptTrial');if(b)b.onclick=()=>{if(!currentChallenge||currentChallenge.type!=='trial')currentChallenge={type:'trial',kills:0,need:8};closeModal();toast('Ancient Trial started! Defeat 8 monsters.');};if(!player.trialDone&&(player.elementLevel<200||!player.challengeDone))toast('The Ancient Gate is still sealed.');}
 function checkChallengeProgress(){if(!currentChallenge)return;currentChallenge.kills++;if(currentChallenge.kills>=currentChallenge.need){if(currentChallenge.type==='challenge'){player.challengeDone=true;player.coins+=1500;addXP(2000);toast('Challenge complete! V3 unlocked!');burst(player.x,player.y,'#9b8bff',40);}else{player.trialDone=true;player.coins+=5000;addXP(8000);toast('Ancient Trial complete! V4 unlocked!');burst(player.x,player.y,'#ffe78a',50);}currentChallenge=null;}persist();}
 function openChest(index){const c=chests[index];if(c.opened){toast('This chest has already been opened.');return;}c.opened=true;if(!Array.isArray(player.openedChests))player.openedChests=[];if(!player.openedChests.includes(index))player.openedChests.push(index);const coins=90+Math.floor(Math.random()*110);player.coins+=coins;addXP(40);addElementXP(2);burst(c.x,c.y,'#ffd36b',20);toast(`Treasure found! +${coins} coins, +40 XP, +2 element XP.`);updateHud();persist();closeModal();}
-function openQuests(){const need=5;let html=`<div class="eyebrow">ADVENTURER JOURNAL</div><h1>Quests</h1><div class="shopItem"><div><b>Monster Hunter</b><p>Defeat 5 monsters. Progress: ${Math.min(5,player.quests.dailyKills)}/5</p></div>${player.quests.dailyClaimed?'<span class="pill">Claimed</span>':player.quests.dailyKills>=5?'<button id="claimQuest" class="gold">Claim 250 🪙</button>':'<span class="pill">In progress</span>'}</div><div class="shopItem"><div><b>Boss Hunter</b><p>Defeat 3 bosses or mini bosses. Progress: ${Math.min(3,player.quests.hunterKills||0)}/3 · Reward: 600 🪙 + 2 potions</p></div>${player.quests.hunterClaimed?'<span class="pill">Claimed</span>':(player.quests.hunterKills||0)>=3?'<button id="claimHunter" class="gold">Claim reward</button>':'<span class="pill">In progress</span>'}</div><div class="shopItem"><div><b>Explorer</b><p>Find the secret Wanderer Stall near the southern forest.</p></div><span class="pill">${player.discoveredHidden?'Complete':'Explore'}</span></div><div class="shopItem"><div><b>Element Ascension</b><p>Reach Element Lv. 50 / 100 + challenge / 200 + trial to evolve.</p></div><span class="pill">${rank()}</span></div><div class="modalActions"><button class="gold" id="openProgressionFromQuests">⚔ Progression</button><button class="secondary" id="closeModal">Close</button></div>`;openModal(html);$('openProgressionFromQuests').onclick=()=>openProgression();$('closeModal').onclick=closeModal;const hb=$('claimHunter');if(hb)hb.onclick=()=>{player.coins+=600;player.potions+=2;player.quests.hunterClaimed=true;toast('Boss Hunter reward claimed! +600 coins, +2 potions.');openQuests();updateHud();persist();};const b=$('claimQuest');if(b)b.onclick=()=>{player.coins+=250;player.quests.dailyClaimed=true;toast('Quest reward claimed! +250 coins.');openQuests();updateHud();persist();};}
+function openQuests(){const need=5;let html=`<div class="eyebrow">ADVENTURER JOURNAL</div><h1>Quests</h1><div class="shopItem"><div><b>Monster Hunter</b><p>Defeat 5 monsters. Progress: ${Math.min(5,player.quests.dailyKills)}/5</p></div>${player.quests.dailyClaimed?'<span class="pill">Claimed</span>':player.quests.dailyKills>=5?'<button id="claimQuest" class="gold">Claim 250 🪙</button>':'<span class="pill">In progress</span>'}</div><div class="shopItem"><div><b>Boss Hunter</b><p>Defeat 3 bosses or mini bosses. Progress: ${Math.min(3,player.quests.hunterKills||0)}/3 · Reward: 600 🪙 + 2 potions</p></div>${player.quests.hunterClaimed?'<span class="pill">Claimed</span>':(player.quests.hunterKills||0)>=3?'<button id="claimHunter" class="gold">Claim reward</button>':'<span class="pill">In progress</span>'}</div><div class="shopItem"><div><b>Explorer</b><p>Find the secret Wanderer Stall near the southern forest.</p></div><span class="pill">${player.discoveredHidden?'Complete':'Explore'}</span></div><div class="shopItem"><div><b>Element Ascension</b><p>Reach Element Lv. 50 / 100 + challenge / 200 + trial to evolve.</p></div><span class="pill">${rank()}</span></div><div class="modalActions"><button class="secondary" id="closeModal">Close</button></div>`;openModal(html);$('closeModal').onclick=closeModal;const hb=$('claimHunter');if(hb)hb.onclick=()=>{player.coins+=600;player.potions+=2;player.quests.hunterClaimed=true;toast('Boss Hunter reward claimed! +600 coins, +2 potions.');openQuests();updateHud();persist();};const b=$('claimQuest');if(b)b.onclick=()=>{player.coins+=250;player.quests.dailyClaimed=true;toast('Quest reward claimed! +250 coins.');openQuests();updateHud();persist();};}
 function openMap(){let html=`<div class="eyebrow">WORLD ATLAS</div><h1>Frontier Map</h1><p class="sub">Explore Starter Town, Frostfall, Sunscar Dunes, Tideglass Coast and Ashen Reach. White is you; gold marks shops and blue marks landmarks.</p><div style="height:260px;border:1px solid #ffffff20;border-radius:14px;background:#315b48;position:relative;overflow:hidden"><div style="position:absolute;left:43%;top:48%;width:30%;height:25%;background:#286b82;border-radius:50%;transform:rotate(-20deg);border:5px solid #68bdc9"></div><div style="position:absolute;inset:0;background-image:linear-gradient(#ffffff0c 1px,transparent 1px),linear-gradient(90deg,#ffffff0c 1px,transparent 1px);background-size:10% 10%"></div>${worldObjects.map(o=>`<div title="${o.name}" style="position:absolute;left:${o.x/W*100}%;top:${o.y/H*100}%;transform:translate(-50%,-50%);font-size:16px">${o.kind.includes('Shop')||o.kind==='shop'?'🟡':'🔹'}</div>`).join('')}${monsters.filter(m=>tierOf(m)!=='normal').map(m=>`<div title="${m.name}" style="position:absolute;left:${m.x/W*100}%;top:${m.y/H*100}%;transform:translate(-50%,-50%);font-size:13px;opacity:${m.alive?1:.35}">${tierOf(m)==='boss'?'☠️':'⭐'}</div>`).join('')}<div style="position:absolute;left:${player.x/W*100}%;top:${player.y/H*100}%;transform:translate(-50%,-50%);color:white;text-shadow:0 0 5px #000;font-size:22px">●</div></div><div class="listRow"><span>Frontier Supply</span><b>North-west · 🏪</b></div><div class="listRow"><span>Element Shrine</span><b>Central lake · 🗿</b></div><div class="listRow"><span>Wanderer Stall</span><b>Southern forest · 🧳</b></div><div class="listRow"><span>Trial Keeper / Ancient Gate</span><b>Eastern frontier</b></div><div class="listRow"><span>Frostfall Outpost / Frost Portal</span><b>Frozen north</b></div><div class="listRow"><span>Sunscar Dunes</span><b>Crystal fields and Dune Serpent</b></div><div class="listRow"><span>Tideglass Dock / Tide Portal</span><b>Southern coast</b></div><div class="listRow"><span>Obsidian Forge</span><b>Ashen Reach</b></div><div class="listRow"><span>Crystal / Obelisk / Volcanic resources</span><b>Gather every 45 seconds</b></div><div class="listRow"><span>⭐ Mini bosses (12)</span><b>Gold ring · respawn 40s · bonus loot</b></div><div class="listRow"><span>☠️ Bosses (9)</span><b>Red ring · respawn 90s · enrage at 50% HP</b></div><div class="listRow"><span>Treasure chests</span><b>9 hidden around the world</b></div><div class="modalActions"><button class="secondary" id="closeModal">Close</button></div>`;openModal(html);$('closeModal').onclick=closeModal;}
-function openMenu(){let html=`<div class="eyebrow">GAME MENU</div><h1>${player.name}</h1><p class="sub">${elem().icon} ${elem().name} · ${rank()} · Player Level ${player.level}${player.progression?.prestige?` · ${player.prestigeTitle||'Prestige '+player.progression.prestige}`:''}</p><div class="twoCol menuGrid"><button id="menuShop">🏪 Find nearby shop</button><button id="menuProgression">⚔️ Progression & gear</button><button id="menuPotion">🧪 Use health potion (${player.potions})</button><button id="menuChange">🔮 Change element</button><button id="menuSave" class="green">💾 Save progress</button><button id="menuCustom">🎨 Customise avatar</button><button id="menuSettings">⚙️ Settings</button><button id="soundToggle">${soundEnabled?'🔊 Sound: ON':'🔇 Sound: OFF'}</button><button id="menuHome" class="danger">↩ Exit to title</button></div><div class="notice" style="margin-top:14px"><b>Controls</b><br>Move: WASD / Arrow keys / left joystick · Attack: Space · Element skill: Q · Interact: E</div><div class="modalActions"><button class="secondary" id="closeModal">Resume game</button></div>`;openModal(html);$('closeModal').onclick=closeModal;$('menuShop').onclick=()=>{closeModal();interact();};$('menuProgression').onclick=()=>openProgression();$('menuPotion').onclick=()=>{closeModal();usePotion();};$('menuChange').onclick=()=>{closeModal();const shrine={x:player.x,y:player.y};openShrine();};$('menuSave').onclick=()=>{persist();toast('Progress saved on this device.');};$('menuCustom').onclick=()=>{openCustomise();};$('menuSettings').onclick=openSettings;$('soundToggle').onclick=()=>{soundEnabled=!soundEnabled;try{localStorage.setItem('ef_sound',soundEnabled?'on':'off');}catch{}if(soundEnabled){sfx('ui');}openMenu();};$('menuHome').onclick=()=>{persist();gameOn=false;stopGameLoops();keys={};moveVector={x:0,y:0};if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null;}if(socket){const oldSocket=socket;socket=null;oldSocket.close();}online=false;myId=null;remotePlayers.clear();updateWorldStatus();closeModal();$('hud').classList.add('hidden');$('startScreen').classList.remove('hidden');refreshTitleScreen();};}
+function openMenu(){let html=`<div class="eyebrow">GAME MENU</div><h1>${player.name}</h1><p class="sub">${elem().icon} ${elem().name} · ${rank()} · Player Level ${player.level}</p><div class="twoCol menuGrid"><button id="menuHub" class="gold">🎒 Hero Hub</button><button id="menuShop">🏪 Find nearby shop</button><button id="menuPotion">🧪 Use health potion (${player.potions})</button><button id="menuChange">🔮 Change element</button><button id="menuSave" class="green">💾 Save progress</button><button id="menuCustom">🎨 Customise avatar</button><button id="menuSettings">⚙️ Settings</button><button id="soundToggle">${soundEnabled?'🔊 Sound: ON':'🔇 Sound: OFF'}</button><button id="menuHome" class="danger">↩ Exit to title</button></div><div class="notice" style="margin-top:14px"><b>Controls</b><br>Move: WASD / Arrow keys / left joystick · Attack: Space · Element skill: Q · Interact: E</div><div class="modalActions"><button class="secondary" id="closeModal">Resume game</button></div>`;openModal(html);$('closeModal').onclick=closeModal;$('menuHub').onclick=()=>openHub();$('menuShop').onclick=()=>{closeModal();interact();};$('menuPotion').onclick=()=>{closeModal();usePotion();};$('menuChange').onclick=()=>{closeModal();const shrine={x:player.x,y:player.y};openShrine();};$('menuSave').onclick=()=>{persist();toast('Progress saved on this device.');};$('menuCustom').onclick=()=>{openCustomise();};$('menuSettings').onclick=openSettings;$('soundToggle').onclick=()=>{soundEnabled=!soundEnabled;try{localStorage.setItem('ef_sound',soundEnabled?'on':'off');}catch{}if(soundEnabled){sfx('ui');}openMenu();};$('menuHome').onclick=()=>{persist();gameOn=false;stopGameLoops();keys={};moveVector={x:0,y:0};if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null;}if(socket){const oldSocket=socket;socket=null;oldSocket.close();}online=false;myId=null;remotePlayers.clear();updateWorldStatus();closeModal();$('hud').classList.add('hidden');$('startScreen').classList.remove('hidden');refreshTitleScreen();};}
 function applyPotatoMode(enabled){
  LOW_END=!!enabled;
  MAX_PARTICLES=LOW_END?100:320;
@@ -599,7 +501,7 @@ function openSettings(){
 function openCustomise(){let html=`<div class="eyebrow">AVATAR STUDIO</div><h1>Customise</h1><p class="sub">Change your name and outfit colours.</p><label class="field">Name<input id="renameInput" maxlength="18" value="${player.name.replace(/"/g,'&quot;')}" /></label><div class="sectionTitle">Skin</div><div class="swatches">${SKINS.map(s=>`<button class="swatch ${player.skin===s?'selected':''}" data-skin="${s}" style="background:${s}"></button>`).join('')}</div><div class="sectionTitle">Outfit</div><div class="swatches">${['#4e83cb','#8c60c9','#319d7b','#b75d58','#a0a9b7','#d49b48','#31465f'].map(s=>`<button class="swatch ${player.outfit===s?'selected':''}" data-outfit="${s}" style="background:${s}"></button>`).join('')}</div><div class="modalActions"><button class="secondary" id="cancelCustom">Cancel</button><button class="gold" id="saveCustom">Save look</button></div>`;openModal(html);let skin=player.skin,outfit=player.outfit;$('cancelCustom').onclick=()=>openMenu();$('modalContent').querySelectorAll('[data-skin]').forEach(b=>b.onclick=()=>{skin=b.dataset.skin;$('modalContent').querySelectorAll('[data-skin]').forEach(x=>x.classList.toggle('selected',x===b));});$('modalContent').querySelectorAll('[data-outfit]').forEach(b=>b.onclick=()=>{outfit=b.dataset.outfit;$('modalContent').querySelectorAll('[data-outfit]').forEach(x=>x.classList.toggle('selected',x===b));});$('saveCustom').onclick=()=>{player.name=$('renameInput').value.trim().slice(0,18)||'Adventurer';player.skin=skin;player.outfit=outfit;sendNet({type:'profile',name:player.name,skin:skin,outfit:outfit,element:player.element,level:player.level});closeModal();toast('Avatar updated!');updateHud();persist();};}
 function usePotion(){if(player.potions<=0){toast('You have no health potions. Find the shop in town.');return;}if(player.hp>=player.maxHp){toast('Your HP is already full.');return;}player.potions--;player.hp=Math.min(player.maxHp,player.hp+60);toast('Potion used. +60 HP.');updateHud();persist();}
 function updateNearby(){nearbyTarget=nearObject();}
-function movePlayer(dx,dy,dt){if(!player)return;if(!Number.isFinite(player.x)||!Number.isFinite(player.y)){player.x=600;player.y=650;}if(!Number.isFinite(Number(player.speed))||Number(player.speed)<120)player.speed=190;dx=Number.isFinite(dx)?dx:0;dy=Number.isFinite(dy)?dy:0;const len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len;}if(Math.abs(dx)+Math.abs(dy)>.01){const step=Math.min(.25,Math.max(0,dt));player.x=Math.max(22,Math.min(W-22,player.x+dx*player.speed*step));player.y=Math.max(22,Math.min(H-22,player.y+dy*player.speed*step));playerMovingUntil=performance.now()+125;if(dx)player.facing=dx<0?-1:1;if(performance.now()-lastFootSparkAt>210&&particles.length<MAX_PARTICLES){lastFootSparkAt=performance.now();particles.push({x:player.x,y:player.y+15,vx:(Math.random()-.5)*15,vy:-8-Math.random()*12,life:.22,color:'#d8e8c0',size:1.7});}}}
+function movePlayer(dx,dy,dt){if(!player)return;if(!Number.isFinite(player.x)||!Number.isFinite(player.y)){player.x=600;player.y=650;}if(!Number.isFinite(Number(player.speed))||Number(player.speed)<120)player.speed=190;dx=Number.isFinite(dx)?dx:0;dy=Number.isFinite(dy)?dy:0;const len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len;}if(Math.abs(dx)+Math.abs(dy)>.01){const step=Math.min(.25,Math.max(0,dt));player.x=Math.max(22,Math.min(W-22,player.x+dx*speedTotal()*step));player.y=Math.max(22,Math.min(H-22,player.y+dy*speedTotal()*step));playerMovingUntil=performance.now()+125;if(dx)player.facing=dx<0?-1:1;if(performance.now()-lastFootSparkAt>210&&particles.length<MAX_PARTICLES){lastFootSparkAt=performance.now();particles.push({x:player.x,y:player.y+15,vx:(Math.random()-.5)*15,vy:-8-Math.random()*12,life:.22,color:'#d8e8c0',size:1.7});}}}
 
 // ===== Epic boss fights: dash, hurtPlayer, ground slams, projectiles, phases, banners =====
 const BOSS_COLOR={boss:'#9be85f',crystalGuardian:'#75efff',emberDrake:'#ff7a3d',abyssalBehemoth:'#a77cff',frostTitan:'#9fe8ff',pharaoh:'#ffd36b',kraken:'#c58cff',infernoLord:'#ff7a2e',voidSovereign:'#b07bff'};
@@ -611,14 +513,14 @@ function hurtPlayer(amount){
  if(Date.now()<(player.shieldUntil||0)||performance.now()<dashUntil)return false;
  amount=Math.max(1,Math.round(amount));player.hp=Math.max(0,player.hp-amount);hurtFlashUntil=performance.now()+450;
  spawnText(player.x,player.y-40,`-${amount}`,'#ff6b7d');screenShake=Math.max(screenShake,6);updateHud();
- if(player.hp<=0){player.hp=player.maxHp;player.x=600;player.y=650;player.shieldUntil=Date.now()+3000;player.coins=Math.max(0,player.coins-30);hazards=[];projectiles=[];burst(player.x,player.y,elem().color,28);addEffect('ring',player.x,player.y,elem().color,800,{radius:18,expand:110});toast('Knocked out! You respawned with FULL HP and 3 seconds of protection.');updateHud();persist();}
+ if(player.hp<=0){if(tower)towerEnd('fell');player.hp=player.maxHp;player.x=600;player.y=650;player.shieldUntil=Date.now()+3000;player.coins=Math.max(0,player.coins-30);hazards=[];projectiles=[];burst(player.x,player.y,elem().color,28);addEffect('ring',player.x,player.y,elem().color,800,{radius:18,expand:110});toast('Knocked out! You respawned with FULL HP and 3 seconds of protection.');updateHud();persist();}
  return true;
 }
 function doDash(){
  if(!gameOn||!player)return;const now=performance.now();if(now<dashReadyAt)return;
  let dx=moveVector.x,dy=moveVector.y;if(keys.KeyW||keys.ArrowUp)dy-=1;if(keys.KeyS||keys.ArrowDown)dy+=1;if(keys.KeyA||keys.ArrowLeft)dx-=1;if(keys.KeyD||keys.ArrowRight)dx+=1;
  const len=Math.hypot(dx,dy);if(len<.1){dx=player.facing||1;dy=0;}else{dx/=len;dy/=len;}
- dashDir={x:dx,y:dy};dashUntil=now+260;dashReadyAt=now+Math.round(1300*(1-(prog().talents.dash||0)*.1));playerMovingUntil=now+300;
+ dashDir={x:dx,y:dy};dashUntil=now+260;dashReadyAt=now+dashCd();playerMovingUntil=now+300;
  addEffect('ring',player.x,player.y,elem().color,380,{radius:12,expand:46});burst(player.x,player.y+10,elem().color,10);sfx('skill');
 }
 function bossPhaseShift(m,ph){
@@ -652,9 +554,9 @@ function bossBrain(m,nowMs,dist,tier){
 }
 function updateBossFx(nowMs,dt){
  const alive=id=>{const m=monsters.find(x=>x.id===id);return m&&m.alive;};
- for(const h of hazards){if(!h.done&&nowMs>=h.at){h.done=true;h.exploded=nowMs;addEffect('ring',h.x,h.y,h.color,520,{radius:h.r*.35,expand:h.r*.8});burst(h.x,h.y,h.color,LOW_END?6:14);screenShake=Math.max(screenShake,5);sfx('enemy');if(Math.hypot(player.x-h.x,player.y-h.y)<h.r)hurtPlayer(Math.max(1,h.dmg-playerDefense()));}}
+ for(const h of hazards){if(!h.done&&nowMs>=h.at){h.done=true;h.exploded=nowMs;addEffect('ring',h.x,h.y,h.color,520,{radius:h.r*.35,expand:h.r*.8});burst(h.x,h.y,h.color,LOW_END?6:14);screenShake=Math.max(screenShake,5);sfx('enemy');if(Math.hypot(player.x-h.x,player.y-h.y)<h.r)hurtPlayer(Math.max(1,h.dmg-defTotal()));}}
  hazards=hazards.filter(h=>h.done?nowMs<h.exploded+300:alive(h.src));
- for(const p of projectiles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(Math.hypot(player.x-p.x,player.y-p.y)<p.r+14){if(hurtPlayer(Math.max(1,p.dmg-playerDefense()))||performance.now()<dashUntil)p.life=0;}}
+ for(const p of projectiles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(Math.hypot(player.x-p.x,player.y-p.y)<p.r+14){if(hurtPlayer(Math.max(1,p.dmg-defTotal()))||performance.now()<dashUntil)p.life=0;}}
  projectiles=projectiles.filter(p=>p.life>0&&p.x>-50&&p.y>-50&&p.x<W+50&&p.y<H+50);
 }
 function bossVictory(m){
@@ -684,14 +586,408 @@ function drawBossOverlay(coarse){
  banners=banners.filter(b=>nowMs-b.born<b.ms);
  banners.forEach((b,i)=>{const t=(nowMs-b.born)/b.ms,a=Math.min(1,t*7,(1-t)*3.5),sc=1+(1-Math.min(1,t*5))*.45,y=viewH*(coarse?.34:.3)+i*58;ctx.save();ctx.globalAlpha=Math.max(0,a);ctx.textAlign='center';ctx.translate(viewW/2,y);ctx.scale(sc,sc);ctx.shadowColor=b.color;ctx.shadowBlur=LOW_END?0:22;ctx.font=`900 ${coarse?24:34}px system-ui`;ctx.lineWidth=5;ctx.strokeStyle='#06101cdd';ctx.strokeText(b.title,0,0);ctx.fillStyle=b.color;ctx.fillText(b.title,0,0);ctx.shadowBlur=0;ctx.font=`700 ${coarse?12:15}px system-ui`;ctx.fillStyle='#e8f3ff';ctx.strokeText(b.sub,0,24);ctx.fillText(b.sub,0,24);ctx.restore();});
 }
+
+
+// ===== HERO SYSTEMS: gear, materials, forge, talents, ascension, pets, endless tower, goals =====
+const LEVEL_CAP=100,INV_CAP=60,MAX_UP=10;
+const RARITY=[{name:'Common',color:'#b8c4d6',mult:1},{name:'Rare',color:'#4da3ff',mult:1.45},{name:'Epic',color:'#b56bff',mult:2.1},{name:'Legendary',color:'#ffb43d',mult:3.1}];
+const STAT_BASE={dmg:6,hp:30,def:1.2,crit:2,lifesteal:.8,speed:2.5,dashCd:3,coin:5,drop:4,xp:5,skill:8,bossDmg:5};
+const STAT_LABEL={dmg:'Damage',hp:'Max HP',def:'Defense',crit:'Crit chance',lifesteal:'Life steal',speed:'Move speed',dashCd:'Dash cooldown',coin:'Coins',drop:'Drop rate',xp:'XP gain',skill:'Skill damage',bossDmg:'Boss damage',hpPct:'Max HP',killHeal:'Heal per kill'};
+const STAT_W={dmg:3,hp:.1,def:2,crit:2.5,lifesteal:4,speed:1.5,dashCd:1,coin:.3,drop:.5,xp:.3,skill:1,bossDmg:1.5};
+const SLOTS=['weapon','armor','charm','boots'];
+const SLOT_ICON={weapon:'🗡️',armor:'🛡️',charm:'📿',boots:'👢'};
+const SLOT_NAME={weapon:'Weapon',armor:'Armor',charm:'Charm',boots:'Boots'};
+const SLOT_NOUN={weapon:['Blade','Spear','Staff','Axe','Bow'],armor:['Plate','Mail','Robe','Vest'],charm:['Charm','Amulet','Sigil','Talisman'],boots:['Boots','Greaves','Striders']};
+const SLOT_PRIMARY={weapon:['dmg'],armor:['hp','def'],boots:['speed','dashCd']};
+const FAM={slime:{mat:'Slime Gel',icon:'🟢',stat:'hp',pre:'Gelatinous'},wolf:{mat:'Wolf Fang',icon:'🦷',stat:'crit',pre:'Fanged'},stone:{mat:'Stone Core',icon:'🪨',stat:'def',pre:'Granite'},wisp:{mat:'Wisp Dust',icon:'🔮',stat:'skill',pre:'Luminous'},frost:{mat:'Frost Shard',icon:'❄️',stat:'dashCd',pre:'Frostbound'},sand:{mat:'Sun Scale',icon:'🏜️',stat:'coin',pre:'Sunscorched'},storm:{mat:'Storm Feather',icon:'🪶',stat:'speed',pre:'Tempest'},tide:{mat:'Tide Pearl',icon:'🦪',stat:'lifesteal',pre:'Tideborn'},ember:{mat:'Ember Core',icon:'🔥',stat:'dmg',pre:'Emberforged'},shadow:{mat:'Shadow Essence',icon:'🌑',stat:'crit',pre:'Shadowwoven'},crystal:{mat:'Prism Shard',icon:'💎',stat:'drop',pre:'Prismatic'}};
+const FAM_OF={slime:'slime',wolf:'wolf',golem:'stone',brute:'stone',wisp:'wisp',frostjaw:'frost',snowgolem:'frost',sandwyrm:'sand',stormhawk:'storm',tideSerpent:'tide',magmaTroll:'ember',emberfox:'ember',shadowStalker:'shadow',crystalcrab:'crystal',boss:'slime',crystalGuardian:'crystal',emberDrake:'ember',abyssalBehemoth:'tide',frostTitan:'frost',pharaoh:'sand',kraken:'tide',infernoLord:'ember',voidSovereign:'shadow'};
+const MAT_SPECIAL={dust:{name:'Forge Dust',icon:'✨'},sigil:{name:'Champion Sigil',icon:'🎖️'},essence:{name:'Boss Essence',icon:'💠'},token:{name:'Tower Token',icon:'🏅'}};
+const BOSS_UNIQUE={boss:['armor','Heartbark Mail'],crystalGuardian:['charm','Prism Heart Amulet'],emberDrake:['weapon','Drakefang Edge'],abyssalBehemoth:['boots','Abyssal Striders'],frostTitan:['weapon',"Titan's Frostbrand"],pharaoh:['charm',"Pharaoh's Sunseal"],kraken:['armor','Kraken Scale Plate'],infernoLord:['weapon',"Overlord's Cinderblade"],voidSovereign:['charm','Eye of the Void']};
+const TALENTS=[
+ {id:'pow',br:'Offense',name:'Power Strike',desc:'+3% damage',stat:'dmg',per:3,max:10},
+ {id:'crit',br:'Offense',name:'Critical Eye',desc:'+1.5% crit chance',stat:'crit',per:1.5,max:10},
+ {id:'skl',br:'Offense',name:'Skill Mastery',desc:'+4% skill damage',stat:'skill',per:4,max:10},
+ {id:'exe',br:'Offense',name:'Executioner',desc:'+3% damage to bosses',stat:'bossDmg',per:3,max:5},
+ {id:'vit',br:'Defense',name:'Vitality',desc:'+3% max HP',stat:'hpPct',per:3,max:10},
+ {id:'iron',br:'Defense',name:'Iron Skin',desc:'+1 defense',stat:'def',per:1,max:10},
+ {id:'wind',br:'Defense',name:'Second Wind',desc:'Heal 0.5% max HP per kill',stat:'killHeal',per:.5,max:5},
+ {id:'life',br:'Defense',name:'Bloodthirst',desc:'+0.5% life steal',stat:'lifesteal',per:.5,max:5},
+ {id:'swift',br:'Utility',name:'Swift Feet',desc:'+2% move speed',stat:'speed',per:2,max:5},
+ {id:'dash',br:'Utility',name:'Nimble Dash',desc:'-4% dash cooldown',stat:'dashCd',per:4,max:5},
+ {id:'fort',br:'Utility',name:'Fortune',desc:'+4% coins',stat:'coin',per:4,max:10},
+ {id:'hunt',br:'Utility',name:'Treasure Hunter',desc:'+3% drop rate',stat:'drop',per:3,max:10},
+ {id:'sch',br:'Utility',name:'Scholar',desc:'+3% XP gain',stat:'xp',per:3,max:10}];
+const PETS=[
+ {id:'wolfpup',name:'Dire Pup',icon:'🐺',rar:0,passive:{drop:4}},{id:'turtle',name:'Stone Turtle',icon:'🐢',rar:0,passive:{def:1.5}},
+ {id:'chick',name:'Frost Chick',icon:'🐧',rar:0,passive:{dashCd:5}},{id:'fox',name:'Ember Fox',icon:'🦊',rar:0,passive:{dmg:3}},
+ {id:'hawk',name:'Sky Hawk',icon:'🦅',rar:1,passive:{speed:3,crit:2}},{id:'viper',name:'Dune Viper',icon:'🐍',rar:1,passive:{coin:8}},
+ {id:'imp',name:'Tide Imp',icon:'🐙',rar:1,passive:{lifesteal:1.2}},{id:'sprite',name:'Wisp Sprite',icon:'🧚',rar:1,passive:{skill:8,xp:5}},
+ {id:'bat',name:'Void Bat',icon:'🦇',rar:2,passive:{crit:4,lifesteal:1.5}},{id:'hatchling',name:'Drake Hatchling',icon:'🐲',rar:2,passive:{dmg:7,bossDmg:6}},
+ {id:'unicorn',name:'Prism Unicorn',icon:'🦄',rar:3,passive:{dmg:6,hpPct:6,drop:8}},{id:'dragon',name:'Ancient Dragonling',icon:'🐉',rar:3,passive:{dmg:10,crit:5,bossDmg:10}}];
+const TOWER_ORDER=['boss','crystalGuardian','emberDrake','abyssalBehemoth','frostTitan','pharaoh','kraken','infernoLord','voidSovereign'];
+const ES={dmg:0,hp:0,hpPct:0,def:0,crit:0,lifesteal:0,speed:0,dashCd:0,coin:0,drop:0,xp:0,skill:0,bossDmg:0,killHeal:0};
+let hub={tab:'gear',sel:null,craftSlot:'weapon',craftFam:null},tower=null,petPos={x:0,y:0},petNextAt=0,prevCoins=0,goalCheckAt=0;
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pickOne=a=>a[Math.floor(Math.random()*a.length)];
+const r1=v=>Math.round(v*10)/10;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function famOf(type){return FAM_OF[type]||'crystal';}
+function matInfo(k){return FAM[k]?{name:FAM[k].mat,icon:FAM[k].icon}:(MAT_SPECIAL[k]||{name:k,icon:'•'});}
+function matCount(k){return Math.floor(player.mats[k]||0);}
+function addMat(k,n){if(!(n>0))return;player.mats[k]=(player.mats[k]||0)+n;if(FAM[k]||k==='sigil'||k==='essence'||k==='dust'){player.stats.mats+=n;heroEvent('mat',n);}}
+
+// ---------- player data ----------
+function ensureHero(){
+ const p=player,num=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d,obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+ p.inv=(Array.isArray(p.inv)?p.inv:[]).filter(it=>it&&SLOTS.includes(it.slot)&&RARITY[it.rar]&&it.base&&typeof it.base==='object').slice(0,INV_CAP*2);
+ p.eq=obj(p.eq);SLOTS.forEach(s=>{const it=p.eq[s];if(!(it&&it.slot===s&&RARITY[it.rar]&&it.base&&typeof it.base==='object'))p.eq[s]=null;});
+ p.mats=obj(p.mats);p.talents=obj(p.talents);p.ach=obj(p.ach);
+ p.stats=Object.assign({kills:0,mini:0,boss:0,mats:0,coins:0,crafts:0,upgrades:0,items:0,legend:0,hatch:0,floors:0,maxUp:0,bossSet:{}},obj(p.stats));p.stats.bossSet=obj(p.stats.bossSet);
+ p.pets=(Array.isArray(p.pets)?p.pets:[]).filter(x=>x&&PETS.some(d=>d.id===x.id)).map(x=>({id:x.id,lvl:Math.max(1,Math.min(20,Math.floor(num(x.lvl,1)))),xp:Math.max(0,num(x.xp,0))}));
+ if(!p.pets.some(x=>x.id===p.petActive))p.petActive=p.pets.length?p.pets[0].id:null;
+ p.asc=Math.max(0,Math.floor(num(p.asc)));p.ptsBanked=Math.max(0,Math.floor(num(p.ptsBanked)));p.bonusPts=Math.max(0,Math.floor(num(p.bonusPts)));
+ p.autoSalvage=Math.max(0,Math.min(2,Math.floor(num(p.autoSalvage))));p.towerBest=Math.max(0,Math.floor(num(p.towerBest)));
+ p.daily=obj(p.daily);p.weekly=obj(p.weekly);
+ if(!Number.isFinite(p.hpBase))p.hpBase=Math.max(100,num(p.maxHp,100));
+ for(const k of Object.keys(p.mats))if(!(p.mats[k]>0))delete p.mats[k];
+ const used=Object.keys(p.talents).reduce((s,k)=>s+(TALENTS.some(t=>t.id===k)?Math.max(0,Math.floor(p.talents[k])):0),0);
+ if(used>talentTotal())p.talents={};
+}
+function heroReset(){
+ ensureHero();recalcStats();player.hp=player.maxHp;tower=null;petPos={x:player.x,y:player.y};petNextAt=0;prevCoins=player.coins;goalCheckAt=0;ensureGoals();
+ $('lootFeed').innerHTML='';
+}
+function talentTotal(){return Math.max(0,(player.level-1)+player.ptsBanked+player.bonusPts);}
+function talentSpent(){return TALENTS.reduce((s,t)=>s+(player.talents[t.id]||0),0);}
+function activePetInfo(){const p=player.pets.find(x=>x.id===player.petActive);if(!p)return null;const def=PETS.find(d=>d.id===p.id);return def?{p,def,lvl:p.lvl}:null;}
+function itemStats(it){const out={},f=1+it.up*.08;for(const k in it.base)out[k]=r1(it.base[k]*f);return out;}
+function itemScore(it){if(!it)return 0;const st=itemStats(it);let s=0;for(const k in st)s+=st[k]*(STAT_W[k]||1);return s;}
+function recalcStats(){
+ const t={dmg:0,hp:0,hpPct:0,def:0,crit:0,lifesteal:0,speed:0,dashCd:0,coin:0,drop:0,xp:0,skill:0,bossDmg:0,killHeal:0},add=(k,v)=>{t[k]=(t[k]||0)+v;};
+ SLOTS.forEach(s=>{const it=player.eq[s];if(it){const st=itemStats(it);for(const k in st)add(k,st[k]);}});
+ TALENTS.forEach(tl=>{const rk=player.talents[tl.id]||0;if(rk)add(tl.stat,tl.per*rk);});
+ const a=player.asc||0;add('dmg',a*5);add('hpPct',a*5);add('coin',a*5);add('xp',a*5);
+ const pet=activePetInfo();if(pet){const m=1+.06*(pet.lvl-1);for(const k in pet.def.passive)add(k,pet.def.passive[k]*m);}
+ t.crit=Math.min(60,t.crit);t.speed=Math.min(35,t.speed);t.dashCd=Math.min(50,t.dashCd);t.lifesteal=Math.min(15,t.lifesteal);t.drop=Math.min(150,t.drop);
+ Object.assign(ES,t);
+ const mx=Math.max(100,Math.round((player.hpBase+t.hp)*(1+t.hpPct/100)));
+ player.maxHp=mx;if(player.hp>mx)player.hp=mx;
+}
+function defTotal(){return (player.defense||0)+ES.def;}
+function speedTotal(){return Math.min(420,player.speed*(1+ES.speed/100));}
+function dashCd(){return Math.round(1300*(1-ES.dashCd/100));}
+function calcDamage(target,skill){
+ let d=player.damage*(1+player.damageUpgrade*(skill?.12:.18))*(skill?elem().mult:1);
+ let m=1+(ES.dmg+(skill?ES.skill:0)+(target&&tierOf(target)!=='normal'?ES.bossDmg:0))/100;
+ const crit=Math.random()*100<ES.crit;d*=m*(crit?1.75:1);return {damage:Math.max(1,Math.round(d)),crit};
+}
+function healSteal(dmg){if(ES.lifesteal>0&&player.hp>0){const h=Math.max(1,Math.round(dmg*ES.lifesteal/100));player.hp=Math.min(player.maxHp,player.hp+h);updateHud();}}
+
+// ---------- items ----------
+function rollItem(slot,rar,ilvl,fam,uniq){
+ const r=RARITY[rar],sc=(1+ilvl/45)*r.mult*(uniq?1.12:1),base={};
+ const add=(k,m=1)=>{base[k]=r1((base[k]||0)+STAT_BASE[k]*sc*m*(.85+Math.random()*.3));};
+ const prim=SLOT_PRIMARY[slot];
+ if(prim)prim.forEach(k=>add(k));else{const pool=['crit','lifesteal','coin','drop','xp','skill'],a=pickOne(pool);add(a,1.1);add(pickOne(pool.filter(x=>x!==a)),.9);}
+ const extraPool=Object.keys(STAT_BASE).filter(k=>k!=='bossDmg');
+ for(let i=0;i<(fam?Math.max(0,rar-1):rar);i++)add(pickOne(extraPool),.7);
+ if(fam)add(FAM[fam].stat,.8);
+ if(uniq)add('bossDmg',1.2);
+ const pre=fam?FAM[fam].pre:pickOne(['Sturdy','Keen','Ancient',"Wanderer's",'Fierce','Gilded','Valiant']);
+ return {id:rid(),slot,rar,name:uniq||`${pre} ${pickOne(SLOT_NOUN[slot])}`,ilvl:Math.max(1,Math.round(ilvl)),up:0,base,fam:fam||null,uniq:!!uniq};
+}
+function statLine(k,v){
+ if(k==='hp')return `+${Math.round(v)} Max HP`;if(k==='def')return `+${r1(v)} Defense`;if(k==='dashCd')return `-${r1(v)}% Dash cooldown`;
+ return `+${r1(v)}% ${STAT_LABEL[k]||k}`;
+}
+function salvageValue(it){return {dust:[2,6,16,50][it.rar]+it.up*2,coins:[10,40,150,600][it.rar]+it.up*40};}
+function salvageItem(it,quiet){const v=salvageValue(it);addMat('dust',v.dust);player.coins+=v.coins;if(!quiet)lootLine(`Salvaged ${it.name}: +${v.dust} ✨ +${v.coins} 🪙`,'#9fb3cc');}
+function giveItem(it){
+ player.stats.items++;heroEvent('item',1);
+ if(it.rar===3){player.stats.legend++;heroEvent('legend',1);addBanner('LEGENDARY DROP!',it.name,RARITY[3].color,2600);sfx('level');}
+ const col=RARITY[it.rar].color;
+ if(!player.eq[it.slot]){player.eq[it.slot]=it;recalcStats();lootLine(`${SLOT_ICON[it.slot]} ${it.name} (${RARITY[it.rar].name}) equipped`,col);return;}
+ if(player.autoSalvage>it.rar&&itemScore(it)<=itemScore(player.eq[it.slot])){salvageItem(it);return;}
+ if(player.inv.length>=INV_CAP){salvageItem(it);lootLine('Bag full — item salvaged','#ff9c82');return;}
+ it.better=itemScore(it)>itemScore(player.eq[it.slot])*1.03;player.inv.push(it);
+ lootLine(`${SLOT_ICON[it.slot]} ${it.name} (${RARITY[it.rar].name})${it.better?' ⬆':''}`,col);
+}
+// ---------- loot ----------
+function lootLine(text,color){const f=$('lootFeed');if(!f)return;const d=document.createElement('div');d.className='lootLine';d.textContent=text;d.style.color=color||'#fff';f.appendChild(d);while(f.children.length>6)f.removeChild(f.firstChild);setTimeout(()=>{if(d.parentNode)d.parentNode.removeChild(d);},4500);}
+function rollRarity(w){const tot=w.reduce((a,b)=>a+b,0);let x=Math.random()*tot;for(let i=0;i<w.length;i++){x-=w[i];if(x<=0)return i;}return 0;}
+function rollLoot(m,tr){
+ const fam=famOf(m.type),db=1+ES.drop/100,boss=tr==='boss',mini=tr==='mini';
+ const mat=boss?4:mini?3:(Math.random()<.85?1:0);if(mat){addMat(fam,mat);lootLine(`${FAM[fam].icon} ${FAM[fam].mat} ×${mat}`,'#b9cbe4');}
+ const dust=boss?8+Math.floor(Math.random()*7):mini?3+Math.floor(Math.random()*4):(Math.random()<.35?1+Math.floor(Math.random()*2):0);if(dust)addMat('dust',dust);
+ if(mini){const n=1+Math.floor(Math.random()*2);addMat('sigil',n);lootLine(`🎖️ Champion Sigil ×${n}`,'#ffd36b');}
+ if(boss){const n=3+Math.floor(Math.random()*3),e=1+Math.floor(Math.random()*3);addMat('sigil',n);addMat('essence',e);lootLine(`🎖️ Champion Sigil ×${n} · 💠 Boss Essence ×${e}`,'#ffd36b');}
+ const ilvl=Math.max(1,m.damage/2.2+(boss?8:mini?4:0));
+ const chance=boss?1:mini?Math.min(1,.55*db):Math.min(.6,.07*db);
+ if(Math.random()<chance){
+  const w=boss?[0,0,78,22+ES.drop*.08]:mini?[0,70,27,3+ES.drop*.05]:[78,19,3,.3];
+  giveItem(rollItem(pickOne(SLOTS),rollRarity(w),ilvl,Math.random()<.4?fam:null));
+ }
+ if(boss&&BOSS_UNIQUE[m.type]&&Math.random()<Math.min(.5,.14*db)){const[u,name]=BOSS_UNIQUE[m.type];giveItem(rollItem(u,3,ilvl+4,null,name));}
+ const egg=boss?.22:mini?.05:.0035;if(Math.random()<egg*db)giveEgg();
+}
+function onKill(m,tr,coins,xp){
+ const st=player.stats;st.kills++;heroEvent('kill',1);
+ if(tr==='mini'){st.mini++;heroEvent('mini',1);}if(tr==='boss'){st.boss++;st.bossSet[m.type]=1;heroEvent('boss',1);}
+ const cb=Math.round((coins||0)*ES.coin/100),xb=Math.round((xp||0)*ES.xp/100);if(cb>0)player.coins+=cb;if(xb>0)addXP(xb);
+ if(ES.killHeal>0)player.hp=Math.min(player.maxHp,player.hp+Math.round(player.maxHp*ES.killHeal/100));
+ rollLoot(m,tr);
+ const ap=activePetInfo();if(ap)addPetXp(ap.p,tr==='boss'?8:tr==='mini'?3:1);
+ recalcStats();updateHud();
+}
+// ---------- pets ----------
+function giveEgg(){
+ const rar=rollRarity([60,28,10,2]),def=pickOne(PETS.filter(p=>p.rar===rar)),have=player.pets.find(p=>p.id===def.id);
+ player.stats.hatch++;heroEvent('hatch',1);
+ if(have){addPetXp(have,40);addMat('dust',10+rar*10);lootLine(`🥚 ${def.icon} ${def.name} (duplicate): +40 pet XP, +${10+rar*10} ✨`,RARITY[rar].color);}
+ else{player.pets.push({id:def.id,lvl:1,xp:0});if(!player.petActive)player.petActive=def.id;lootLine(`🥚 New pet: ${def.icon} ${def.name} (${RARITY[rar].name})!`,RARITY[rar].color);addBanner('NEW PET!',`${def.icon} ${def.name}`,RARITY[rar].color,2400);sfx('level');recalcStats();}
+}
+function addPetXp(p,n){if(p.lvl>=20)return;p.xp+=n;let need=10+p.lvl*6;while(p.xp>=need&&p.lvl<20){p.xp-=need;p.lvl++;need=10+p.lvl*6;const d=PETS.find(x=>x.id===p.id);toast(`${d.icon} ${d.name} reached level ${p.lvl}!`);recalcStats();}if(p.lvl>=20)p.xp=0;}
+function petTick(nowMs,dt){
+ const ap=activePetInfo();if(!ap||!player)return;
+ const tx=player.x-(player.facing||1)*38,ty=player.y+14,k=Math.min(1,7*dt);
+ if(Math.hypot(petPos.x-player.x,petPos.y-player.y)>420){petPos.x=player.x;petPos.y=player.y;}
+ petPos.x+=(tx-petPos.x)*k;petPos.y+=(ty-petPos.y)*k;
+ if(nowMs<petNextAt)return;
+ let t=null,bd=200;for(const m of monsters){if(!m.alive)continue;const d=Math.hypot(player.x-m.x,player.y-m.y);if(d<bd){t=m;bd=d;}}
+ if(!t)return;petNextAt=nowMs+Math.max(900,1800-ap.def.rar*220);
+ const dmg=Math.max(1,Math.round(player.damage*(1+player.damageUpgrade*.18)*(.3+.07*ap.def.rar)*(1+.05*(ap.lvl-1))*(1+ES.dmg/200)));
+ addEffect('impact',t.x,t.y,'#ffe08c',220);spawnText(t.x+14,t.y-60,`-${dmg}`,'#ffe08c');
+ if(online&&!t.local)sendNet({type:'pet',targetId:t.id,damage:dmg});else damageMonster(t,dmg);
+}
+function drawPet(camX,camY){
+ const ap=activePetInfo();if(!ap)return;const x=petPos.x-camX,y=petPos.y-camY+Math.sin(performance.now()/240)*3;
+ if(x<-40||y<-40||x>viewW+40||y>viewH+40)return;
+ ctx.save();ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(x,y+16,11,4,0,0,Math.PI*2);ctx.fill();ctx.font='24px system-ui,"Apple Color Emoji","Segoe UI Emoji"';ctx.textAlign='center';ctx.shadowColor=RARITY[ap.def.rar].color;ctx.shadowBlur=LOW_END?0:8;ctx.fillText(ap.def.icon,x,y+8);ctx.restore();
+}
+// ---------- goals: daily / weekly / achievements ----------
+const GOAL_POOL=[
+ {id:'kill',t:'Defeat {n} monsters',ev:'kill',n:[25,40,60]},{id:'mini',t:'Defeat {n} mini boss(es)',ev:'mini',n:[1,2,3]},
+ {id:'boss',t:'Defeat {n} boss(es)',ev:'boss',n:[1,1,2]},{id:'mat',t:'Collect {n} materials',ev:'mat',n:[30,50,80]},
+ {id:'coin',t:'Earn {n} coins',ev:'coin',n:[1500,3000,6000]},{id:'craft',t:'Craft or upgrade {n} item(s)',ev:'craft',n:[1,2,3]},
+ {id:'floor',t:'Clear {n} Endless Tower floor(s)',ev:'floor',n:[2,3,5]},{id:'item',t:'Find {n} piece(s) of gear',ev:'item',n:[2,3,5]}];
+function localKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function dayKey(){return localKey(new Date());}
+function weekKey(){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return localKey(d);}
+function seeded(str){let h=2166136261;for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return((h>>>0)%100000)/100000;};}
+function makeGoals(key,count,mult){
+ const rnd=seeded(key),pool=GOAL_POOL.slice(),out=[];
+ for(let i=0;i<count;i++){const g=pool.splice(Math.floor(rnd()*pool.length),1)[0],n=g.n[Math.floor(rnd()*3)]*mult;out.push({id:g.id,n,prog:0,claimed:false});}
+ return out;
+}
+function ensureGoals(){
+ const d=dayKey(),w=weekKey();
+ if(player.daily.key!==d)player.daily={key:d,goals:makeGoals('d'+d,3,1)};
+ if(player.weekly.key!==w)player.weekly={key:w,goals:makeGoals('w'+w,2,6)};
+}
+function goalDef(id){return GOAL_POOL.find(g=>g.id===id);}
+function goalReward(weekly){return weekly?{coins:800+player.level*30,dust:30,token:20,egg:1}:{coins:250+player.level*8,dust:8,token:4,egg:0};}
+const ACH=[
+ {id:'k100',n:'Monster Hunter',d:'Defeat 100 monsters',v:s=>s.kills,t:100,r:{coins:300}},{id:'k1000',n:'Slayer',d:'Defeat 1,000 monsters',v:s=>s.kills,t:1000,r:{coins:2000,pts:1}},
+ {id:'k5000',n:'Exterminator',d:'Defeat 5,000 monsters',v:s=>s.kills,t:5000,r:{coins:8000,pts:2}},{id:'m10',n:'Champion Breaker',d:'Defeat 10 mini bosses',v:s=>s.mini,t:10,r:{coins:800,dust:20}},
+ {id:'m50',n:'Champion Bane',d:'Defeat 50 mini bosses',v:s=>s.mini,t:50,r:{coins:4000,pts:1}},{id:'b1',n:'Giant Killer',d:'Defeat your first boss',v:s=>s.boss,t:1,r:{coins:500,dust:15}},
+ {id:'b10',n:'Boss Hunter',d:'Defeat 10 bosses',v:s=>s.boss,t:10,r:{coins:3000,pts:1}},{id:'ball',n:'Boss Slayer',d:'Defeat all 9 different bosses',v:s=>Object.keys(s.bossSet).filter(k=>TOWER_ORDER.includes(k)).length,t:9,r:{coins:6000,pts:2,token:30}},
+ {id:'mat500',n:'Gatherer',d:'Collect 500 materials',v:s=>s.mats,t:500,r:{coins:1000,dust:30}},{id:'it25',n:'Treasure Seeker',d:'Find 25 pieces of gear',v:s=>s.items,t:25,r:{coins:800,dust:20}},
+ {id:'leg1',n:'Legend Found',d:'Find a Legendary item',v:s=>s.legend,t:1,r:{coins:2000,pts:1}},{id:'leg5',n:'Legend Collector',d:'Find 5 Legendary items',v:s=>s.legend,t:5,r:{coins:8000,pts:2}},
+ {id:'cr10',n:'Smith',d:'Craft or upgrade 10 times',v:s=>s.crafts,t:10,r:{coins:800,dust:25}},{id:'up10',n:'Master Smith',d:'Upgrade an item to +10',v:s=>s.maxUp,t:10,r:{coins:3000,pts:1}},
+ {id:'lv50',n:'Veteran',d:'Reach level 50',v:()=>player.level+(player.asc||0)*LEVEL_CAP,t:50,r:{coins:1500}},{id:'lv100',n:'Max Level',d:'Reach level 100',v:()=>player.level+(player.asc||0)*LEVEL_CAP,t:100,r:{coins:5000,pts:2}},
+ {id:'h1',n:'Tamer',d:'Hatch your first pet egg',v:s=>s.hatch,t:1,r:{coins:500,dust:15}},{id:'h5',n:'Beast Master',d:'Hatch 5 pet eggs',v:s=>s.hatch,t:5,r:{coins:2500,token:15}},
+ {id:'tw10',n:'Tower Climber',d:'Reach Endless Tower floor 10',v:()=>player.towerBest,t:10,r:{coins:2000,token:20}},{id:'tw25',n:'Tower Conqueror',d:'Reach Endless Tower floor 25',v:()=>player.towerBest,t:25,r:{coins:8000,pts:2,token:60}},
+ {id:'asc1',n:'Ascended',d:'Ascend for the first time',v:()=>player.asc||0,t:1,r:{coins:5000,pts:2}},{id:'c50k',n:'Wealthy',d:'Earn 50,000 coins in total',v:s=>s.coins,t:50000,r:{dust:60,pts:1}}];
+function heroEvent(ev,n){
+ if(!player||!player.stats)return;
+ if(ev==='coin')player.stats.coins+=n;
+ if(ev==='craft')player.stats.crafts+=n;
+ for(const list of [player.daily.goals,player.weekly.goals]){if(!list)continue;for(const g of list){const def=goalDef(g.id);if(def&&def.ev===ev&&!g.claimed&&g.prog<g.n){g.prog=Math.min(g.n,g.prog+n);}}}
+}
+function achReady(a){return !player.ach[a.id]&&a.v(player.stats)>=a.t;}
+function giveReward(r){
+ if(r.coins)player.coins+=r.coins;if(r.dust)addMat('dust',r.dust);if(r.token)addMat('token',r.token);if(r.pts)player.bonusPts+=r.pts;if(r.egg)for(let i=0;i<r.egg;i++)giveEgg();
+ sfx('level');
+}
+function rewardText(r){return [r.coins&&`${r.coins} 🪙`,r.dust&&`${r.dust} ✨`,r.token&&`${r.token} 🏅`,r.pts&&`${r.pts} talent pt`,r.egg&&`${r.egg} 🥚`].filter(Boolean).join(' · ');}
+// ---------- Endless Tower ----------
+function towerSeed(floor){
+ const type=TOWER_ORDER[(floor-1)%TOWER_ORDER.length];
+ return MONSTER_SEEDS.find(s=>s[2]===type&&(tierOf({type,tier:s[8]})==='boss'))||MONSTER_SEEDS.find(s=>s[2]===type);
+}
+function towerSpawn(floor){
+ const s=towerSeed(floor);if(!s)return;const f=floor-1,hpMul=1+.22*f,dmMul=1+.06*f,a=Math.random()*6.28;
+ const x=Math.max(60,Math.min(W-60,player.x+Math.cos(a)*125)),y=Math.max(60,Math.min(H-60,player.y+Math.sin(a)*125));
+ const m={id:'tw'+floor+'_'+Math.floor(Math.random()*1e5),name:`${s[1]} · Floor ${floor}`,type:s[2],x,y,maxHp:Math.round(s[5]*hpMul),hp:Math.round(s[5]*hpMul),damage:Math.round(s[6]*dmMul),coins:0,tier:'boss',alive:true,respawnAt:0,local:true,floor};
+ monsters.push(m);tower.state='fight';tower.floor=floor;
+ addBanner(`FLOOR ${floor}`,`${s[1]} awaits`,'#ffd36b',2000);screenShake=Math.max(screenShake,8);sfx('warning');
+}
+function towerStart(){
+ if(tower){toast('You are already climbing the tower.');return;}
+ tower={floor:0,state:'rest',nextAt:Date.now()+1500,gained:0};player.shieldUntil=Date.now()+2000;
+ addBanner('ENDLESS TOWER','Defeat every boss. How high can you climb?','#ffd36b',2600);closeModal();
+}
+function towerClear(){monsters=monsters.filter(m=>!m.local);hazards=hazards.filter(h=>!String(h.src).startsWith('tw'));projectiles=projectiles.filter(p=>!String(p.src).startsWith('tw'));}
+function towerEnd(reason){
+ if(!tower)return;const f=tower.floor,g=tower.gained;towerClear();tower=null;
+ if(reason==='fell')toast(`The tower claimed you on floor ${f}. You earned ${g} tokens this run.`);
+ else toast(`Tower run ended on floor ${f}. You earned ${g} tokens this run.`);
+ persist();
+}
+function towerKill(m){
+ if(!tower)return;const fl=m.floor||tower.floor,tok=3+fl*2;player.stats.floors++;heroEvent('floor',1);
+ player.stats.boss++;player.stats.bossSet[m.type]=1;heroEvent('boss',1);
+ addMat('token',tok);tower.gained+=tok;const coins=60*fl;player.coins+=coins;addMat('dust',4+fl);
+ if(fl>player.towerBest){player.towerBest=fl;}
+ lootLine(`🏅 Tower Token ×${tok} · ${coins} 🪙 · ✨ ${4+fl}`,'#ffd36b');
+ if(fl%5===0){const rar=fl%10===0?3:2;giveItem(rollItem(pickOne(SLOTS),rar,10+fl*3));lootLine(`Floor ${fl} milestone reward!`,'#ffd36b');}
+ if(fl%10===0&&Math.random()<.5)giveEgg();
+ player.hp=Math.min(player.maxHp,player.hp+Math.round(player.maxHp*.25));updateHud();
+ tower.state='rest';tower.nextAt=Date.now()+5500;
+ setTimeout(()=>{monsters=monsters.filter(x=>x!==m);},1800);
+ addBanner(`FLOOR ${fl} CLEARED`,`Next floor in a moment · best ${player.towerBest}`,'#9be85f',2200);
+}
+function towerTick(nowMs){
+ if(!tower)return;
+ if(tower.state==='rest'&&nowMs>=tower.nextAt)towerSpawn(tower.floor+1);
+ else if(tower.state==='fight'&&!monsters.some(m=>m.local&&m.alive)){towerEnd('lost');}
+}
+function openTower(){
+ const tk=matCount('token'),shop=[
+  {id:'sigil',n:'🎖️ Champion Sigil ×5',c:10},{id:'essence',n:'💠 Boss Essence ×3',c:12},{id:'egg',n:'🥚 Pet Egg',c:25},{id:'epic',n:'🧰 Epic gear chest',c:30},{id:'leg',n:'👑 Legendary gear chest',c:120},{id:'respec',n:'🔁 Free talent respec',c:15}];
+ openModal(`<div class="eyebrow">ENDLESS TOWER</div><h1>Boss Rush</h1><p class="sub">Face every boss in order, then tougher versions of them forever. Each floor pays Tower Tokens, coins and materials, and every 5th floor drops gear. Falling ends the run, but everything you earned is kept.</p>
+ <div class="listRow"><span>Best floor</span><b>${player.towerBest}</b></div><div class="listRow"><span>Your Tower Tokens</span><b>🏅 ${tk}</b></div>
+ <div class="listRow"><span>Status</span><b>${tower?`Climbing · floor ${tower.floor}`:'Not in the tower'}</b></div>
+ <div class="twoCol" style="margin:12px 0"><button id="towerGo" class="gold" ${tower?'disabled':''}>🗼 Enter the tower</button><button id="towerOut" class="danger" ${tower?'':'disabled'}>Leave the tower</button></div>
+ <div class="sectionTitle">Token shop</div>${shop.map(s=>`<div class="shopItem"><div><b>${s.n}</b></div><button data-tshop="${s.id}" ${tk<s.c?'disabled':''}>🏅 ${s.c}</button></div>`).join('')}
+ <div class="modalActions"><button class="secondary" id="closeModal">Close</button></div>`);
+ $('closeModal').onclick=closeModal;$('towerGo').onclick=towerStart;$('towerOut').onclick=()=>{towerEnd('left');closeModal();};
+ $('modalContent').onclick=e=>{const b=e.target.closest('[data-tshop]');if(!b||b.disabled)return;const id=b.dataset.tshop,cost=shop.find(s=>s.id===id).c;if(matCount('token')<cost)return;player.mats.token-=cost;
+  if(id==='sigil')addMat('sigil',5);else if(id==='essence')addMat('essence',3);else if(id==='egg')giveEgg();else if(id==='epic')giveItem(rollItem(pickOne(SLOTS),2,player.level+8));else if(id==='leg')giveItem(rollItem(pickOne(SLOTS),3,player.level+12));else if(id==='respec'){player.talents={};}
+  recalcStats();sfx('coin');persist();openTower();};
+}
+// ---------- ascension ----------
+function doAscend(){
+ if(player.level<LEVEL_CAP){toast(`Reach level ${LEVEL_CAP} first.`);return;}
+ if(!window.confirm('Ascend? Your level and XP reset to 1. You keep gear, materials, pets, talents, coins and achievements, and gain a permanent +5% damage, max HP, coins and XP.'))return;
+ player.ptsBanked+=player.level-1;player.asc++;player.level=1;player.xp=0;player.damage=18;player.hpBase=100+25*(player.hpUpgrade||0);
+ recalcStats();player.hp=player.maxHp;heroEvent('asc',1);addBanner('ASCENDED',`Ascension rank ${player.asc} · +5% to damage, HP, coins and XP`,'#ffd36b',3200);
+ burst(player.x,player.y,'#ffe08a',50);addEffect('ring',player.x,player.y,'#ffe08a',900,{radius:20,expand:200});screenShake=12;sfx('level');persist();updateHud();renderHub();
+}
+// ---------- Hero Hub UI ----------
+function keepScroll(fn){const el=$('modalContent').closest('.modal'),sc=el?el.scrollTop:0;fn();const e2=$('modalContent').closest('.modal');if(e2)e2.scrollTop=sc;}
+function openHub(tab){if(tab)hub.tab=tab;ensureGoals();hub.sel=null;renderHub(true);}
+function statsSummary(){
+ const rows=[['dmg','Damage'],['skill','Skill'],['bossDmg','vs Boss'],['crit','Crit'],['lifesteal','Life steal'],['speed','Speed'],['dashCd','Dash CD'],['coin','Coins'],['drop','Drops'],['xp','XP']].filter(([k])=>ES[k]>0).map(([k,l])=>`${l} ${k==='dashCd'?'-':'+'}${r1(ES[k])}%`);
+ rows.unshift(`HP ${player.maxHp}`,`DEF ${r1(defTotal())}`);return rows.join(' · ');
+}
+function itemCard(it,eq){
+ const col=RARITY[it.rar].color,st=itemStats(it);
+ return `<div class="shopItem" data-act="sel" data-arg="${it.id}" style="cursor:pointer;border-color:${col}66"><div style="min-width:0"><b style="color:${col}">${SLOT_ICON[it.slot]} ${esc(it.name)}${it.up?` +${it.up}`:''}</b>${it.better&&!eq?' <span class="pill" style="color:#9be85f">⬆ better</span>':''}<p style="margin:3px 0 0;font-size:11px">${RARITY[it.rar].name} · ilvl ${it.ilvl} · ${Object.keys(st).slice(0,3).map(k=>statLine(k,st[k])).join(' · ')}</p></div></div>`;
+}
+function findItem(id){for(const s of SLOTS)if(player.eq[s]&&player.eq[s].id===id)return {it:player.eq[s],eq:true};const it=player.inv.find(x=>x.id===id);return it?{it,eq:false}:null;}
+function upgradeCost(it){const n=it.up+1;return {dust:Math.round(3*Math.pow(n,1.5)),coins:Math.round(150*Math.pow(n,1.4))};}
+function itemDetail(){
+ const f=hub.sel&&findItem(hub.sel);if(!f)return'';const it=f.it,col=RARITY[it.rar].color,st=itemStats(it),cur=f.eq?null:player.eq[it.slot],cs=cur?itemStats(cur):{};
+ const keys=Object.keys(Object.assign({},st,cs)),uc=upgradeCost(it),sv=salvageValue(it);
+ const lines=keys.map(k=>{const d=(st[k]||0)-(f.eq?0:(cs[k]||0));const delta=f.eq?'':` <span style="color:${d>0?'#9be85f':d<0?'#ff8a8a':'#8fa3bd'}">(${d>0?'+':''}${r1(d)})</span>`;return st[k]?`<div>${statLine(k,st[k])}${delta}</div>`:(!f.eq&&cs[k]?`<div style="color:#ff8a8a">${STAT_LABEL[k]} lost</div>`:'');}).join('');
+ return `<div class="notice" style="border:1px solid ${col}88"><b style="color:${col};font-size:15px">${SLOT_ICON[it.slot]} ${esc(it.name)}${it.up?` +${it.up}`:''}</b><div style="font-size:11px;color:#9fb3cc;margin:2px 0 6px">${RARITY[it.rar].name} ${SLOT_NAME[it.slot]} · ilvl ${it.ilvl}${it.uniq?' · Boss unique':''}${it.fam?` · ${FAM[it.fam].icon} ${FAM[it.fam].mat} crafted`:''}</div>${lines}
+ <div class="twoCol" style="margin-top:10px">${f.eq?`<button data-act="unequip" data-arg="${it.slot}">Unequip</button>`:`<button class="gold" data-act="equip" data-arg="${it.id}">Equip</button>`}
+ <button data-act="upgrade" data-arg="${it.id}" ${it.up>=MAX_UP||matCount('dust')<uc.dust||player.coins<uc.coins?'disabled':''}>${it.up>=MAX_UP?'Max level':`Upgrade +${it.up+1} (${uc.dust}✨ ${uc.coins}🪙)`}</button>
+ ${f.eq?'':`<button class="danger" data-act="salvage" data-arg="${it.id}">Salvage (+${sv.dust}✨ +${sv.coins}🪙)</button>`}<button class="secondary" data-act="sel" data-arg="">Close</button></div></div>`;
+}
+function tabGear(){
+ const eqRows=SLOTS.map(s=>player.eq[s]?itemCard(player.eq[s],true):`<div class="shopItem" style="opacity:.55"><div><b>${SLOT_ICON[s]} ${SLOT_NAME[s]}</b><p style="margin:3px 0 0;font-size:11px">— empty —</p></div></div>`).join('');
+ const bag=player.inv.slice().sort((a,b)=>b.rar-a.rar||itemScore(b)-itemScore(a));
+ const asl=['Off','Common','Common + Rare'][player.autoSalvage];
+ return `${itemDetail()}<div class="sectionTitle">Equipped</div>${eqRows}<div class="notice" style="font-size:11px">${statsSummary()}</div>
+ <div class="sectionTitle">Bag (${player.inv.length}/${INV_CAP})</div><div class="twoCol"><button data-act="auto">Auto-salvage weaker drops: ${asl}</button></div>
+ ${bag.length?bag.map(it=>itemCard(it,false)).join(''):'<p class="sub">Your bag is empty. Monsters, mini bosses and bosses drop gear.</p>'}`;
+}
+function tabForge(){
+ const mats=Object.keys(player.mats).filter(k=>player.mats[k]>0),fams=Object.keys(FAM).filter(k=>matCount(k)>0);
+ if(hub.craftFam&&!fams.includes(hub.craftFam))hub.craftFam=null;
+ const fam=hub.craftFam||fams[0]||null,tiers=[{n:'Standard',rar:1,m:10,sg:0,es:0,c:150},{n:'Superior',rar:2,m:24,sg:2,es:0,c:500},{n:'Masterwork',rar:3,m:40,sg:4,es:3,c:2000}];
+ return `<div class="sectionTitle">Materials</div><div style="display:flex;flex-wrap:wrap;gap:6px">${mats.length?mats.map(k=>`<span class="pill">${matInfo(k).icon} ${matInfo(k).name} ×${matCount(k)}</span>`).join(''):'<span class="sub">No materials yet — defeat monsters.</span>'}</div>
+ <div class="sectionTitle">Craft gear</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${SLOTS.map(s=>`<button data-act="craftSlot" data-arg="${s}" class="${hub.craftSlot===s?'gold':'secondary'}">${SLOT_ICON[s]} ${SLOT_NAME[s]}</button>`).join('')}</div>
+ ${fams.length?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${fams.map(k=>`<button data-act="craftFam" data-arg="${k}" class="${fam===k?'gold':'secondary'}">${FAM[k].icon} ${FAM[k].mat} ×${matCount(k)}</button>`).join('')}</div>
+ ${tiers.map((t,i)=>{const ok=matCount(fam)>=t.m&&matCount('sigil')>=t.sg&&matCount('essence')>=t.es&&player.coins>=t.c;return `<div class="shopItem"><div><b style="color:${RARITY[t.rar].color}">${t.n} ${SLOT_NAME[hub.craftSlot]} (${RARITY[t.rar].name})</b><p style="margin:3px 0 0;font-size:11px">${FAM[fam].icon} ${t.m}${t.sg?` · 🎖️ ${t.sg}`:''}${t.es?` · 💠 ${t.es}`:''} · ${t.c} 🪙 · bonus: ${STAT_LABEL[FAM[fam].stat]}</p></div><button data-act="craft" data-arg="${i}" ${ok?'':'disabled'}>Craft</button></div>`;}).join('')}`:'<p class="sub">Collect monster materials to craft themed gear. Frost monsters drop Frost Shards, dune monsters Sun Scales, and so on.</p>'}
+ <div class="sectionTitle">Salvage</div><div class="twoCol"><button data-act="salvAll" data-arg="0">Salvage all Common</button><button data-act="salvAll" data-arg="1">Salvage Common + Rare</button></div><p class="sub" style="font-size:11px">Upgraded items are kept. Upgrade items from the Gear tab using Forge Dust ✨.</p>`;
+}
+function tabTalents(){
+ const left=talentTotal()-talentSpent();let html=`<p class="sub">You earn 1 talent point per level. Points available: <b style="color:#ffd36b">${left}</b></p><div class="twoCol"><button data-act="respec" ${player.coins<500?'disabled':''}>Reset talents (500 🪙)</button></div>`;
+ for(const br of ['Offense','Defense','Utility']){html+=`<div class="sectionTitle">${br}</div>`+TALENTS.filter(t=>t.br===br).map(t=>{const rk=player.talents[t.id]||0;return `<div class="shopItem"><div><b>${t.name}</b> <span class="pill">${rk}/${t.max}</span><p style="margin:3px 0 0;font-size:11px">${t.desc} per rank</p></div><button data-act="tal" data-arg="${t.id}" ${rk>=t.max||left<1?'disabled':''}>+</button></div>`;}).join('');}
+ return html;
+}
+function tabPets(){
+ const ap=activePetInfo();
+ return `<p class="sub">Pets follow you, attack nearby monsters and give passive bonuses. Eggs drop rarely from monsters, often from bosses, and can be bought with Tower Tokens. Active pet gains XP from your kills.</p>`+
+ PETS.map(def=>{const p=player.pets.find(x=>x.id===def.id),col=RARITY[def.rar].color;
+  if(!p)return `<div class="shopItem" style="opacity:.45"><div><b>🔒 ???</b> <span class="pill" style="color:${col}">${RARITY[def.rar].name}</span></div></div>`;
+  const m=1+.06*(p.lvl-1),pass=Object.keys(def.passive).map(k=>statLine(k==='hpPct'?'hp':k,def.passive[k]*m).replace('Max HP',k==='hpPct'?'Max HP%':'Max HP')).join(' · ').replace('+'+r1(def.passive.hpPct*m||0)+' Max HP%',`+${r1((def.passive.hpPct||0)*m)}% Max HP`);
+  return `<div class="shopItem" style="border-color:${col}66"><div><b style="color:${col}">${def.icon} ${def.name}</b> <span class="pill">Lv ${p.lvl}${p.lvl<20?` · ${Math.floor(p.xp)}/${10+p.lvl*6} xp`:' · MAX'}</span><p style="margin:3px 0 0;font-size:11px">${pass}</p></div><button data-act="pet" data-arg="${def.id}" class="${ap&&ap.def.id===def.id?'gold':''}">${ap&&ap.def.id===def.id?'Active':'Set active'}</button></div>`;}).join('');
+}
+function goalRow(g,weekly,idx){
+ const d=goalDef(g.id),r=goalReward(weekly),done=g.prog>=g.n;
+ return `<div class="shopItem"><div><b>${d.t.replace('{n}',g.n.toLocaleString())}</b><p style="margin:3px 0 0;font-size:11px">${Math.min(g.prog,g.n).toLocaleString()}/${g.n.toLocaleString()} · ${rewardText(r)}</p></div>${g.claimed?'<span class="pill">Claimed</span>':`<button data-act="${weekly?'claimW':'claimD'}" data-arg="${idx}" ${done?'class="gold"':'disabled'}>Claim</button>`}</div>`;
+}
+function tabGoals(){
+ const s=player.stats;
+ return `<div class="sectionTitle">Daily challenges</div>${player.daily.goals.map((g,i)=>goalRow(g,false,i)).join('')}<div class="sectionTitle">Weekly challenges</div>${player.weekly.goals.map((g,i)=>goalRow(g,true,i)).join('')}
+ <div class="sectionTitle">Achievements (${ACH.filter(a=>player.ach[a.id]).length}/${ACH.length})</div>${ACH.map(a=>{const v=Math.min(a.t,a.v(s)),claimed=player.ach[a.id],ready=v>=a.t;return `<div class="shopItem" style="${claimed?'opacity:.6':''}"><div><b>${a.n}</b><p style="margin:3px 0 0;font-size:11px">${a.d} · ${v.toLocaleString()}/${a.t.toLocaleString()} · ${rewardText(a.r)}</p></div>${claimed?'<span class="pill">Done</span>':`<button data-act="claimA" data-arg="${a.id}" ${ready?'class="gold"':'disabled'}>Claim</button>`}</div>`;}).join('')}`;
+}
+function tabAscend(){
+ const ok=player.level>=LEVEL_CAP;
+ return `<p class="sub">At level ${LEVEL_CAP} you can Ascend. Your level resets to 1, but you keep your gear, materials, pets, talents, coins and achievements, and gain permanent bonuses. Talent points from your levels are banked, so your build keeps growing.</p>
+ <div class="listRow"><span>Ascension rank</span><b>✦ ${player.asc}</b></div><div class="listRow"><span>Current bonus</span><b>+${player.asc*5}% damage, max HP, coins and XP</b></div><div class="listRow"><span>Level</span><b>${player.level}/${LEVEL_CAP}</b></div>
+ <div class="twoCol" style="margin-top:12px"><button class="gold" data-act="ascend" ${ok?'':'disabled'}>✨ Ascend (rank ${player.asc+1})</button></div>`;
+}
+function renderHub(fresh){
+ const tabs=[['gear','🎒 Gear'],['forge','🔨 Forge'],['talents','🌳 Talents'],['pets','🐾 Pets'],['goals','🏆 Goals'],['ascend','✨ Ascend']];
+ const body={gear:tabGear,forge:tabForge,talents:tabTalents,pets:tabPets,goals:tabGoals,ascend:tabAscend}[hub.tab]();
+ const draw=()=>{openModal(`<div class="eyebrow">HERO HUB</div><div class="hubTabs">${tabs.map(([id,l])=>`<button data-act="tab" data-arg="${id}" class="${hub.tab===id?'gold':'secondary'}">${l}</button>`).join('')}</div>${body}<div class="modalActions"><button class="secondary" id="closeModal">Close</button></div>`);$('closeModal').onclick=closeModal;$('modalContent').onclick=e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;hubAct(b.dataset.act,b.dataset.arg);};};
+ if(fresh)draw();else keepScroll(draw);
+}
+function hubAct(act,arg){
+ switch(act){
+  case'tab':hub.tab=arg;hub.sel=null;renderHub(true);return;
+  case'sel':hub.sel=arg||null;break;
+  case'equip':{const f=findItem(arg);if(!f||f.eq)break;const old=player.eq[f.it.slot];player.inv=player.inv.filter(x=>x!==f.it);player.eq[f.it.slot]=f.it;f.it.better=false;if(old)player.inv.push(old);hub.sel=f.it.id;recalcStats();sfx('ui');break;}
+  case'unequip':{const it=player.eq[arg];if(!it)break;if(player.inv.length>=INV_CAP){toast('Your bag is full.');break;}player.eq[arg]=null;player.inv.push(it);hub.sel=null;recalcStats();break;}
+  case'salvage':{const f=findItem(arg);if(!f||f.eq)break;salvageItem(f.it,true);const v=salvageValue(f.it);toast(`Salvaged: +${v.dust} Forge Dust, +${v.coins} coins`);player.inv=player.inv.filter(x=>x!==f.it);hub.sel=null;sfx('coin');break;}
+  case'upgrade':{const f=findItem(arg);if(!f)break;const it=f.it,c=upgradeCost(it);if(it.up>=MAX_UP||matCount('dust')<c.dust||player.coins<c.coins)break;player.mats.dust-=c.dust;player.coins-=c.coins;it.up++;player.stats.maxUp=Math.max(player.stats.maxUp,it.up);heroEvent('craft',1);recalcStats();toast(`${it.name} upgraded to +${it.up}!`);sfx('level');break;}
+  case'auto':player.autoSalvage=(player.autoSalvage+1)%3;break;
+  case'craftSlot':hub.craftSlot=arg;break;
+  case'craftFam':hub.craftFam=arg;break;
+  case'craft':{const t=[{rar:1,m:10,sg:0,es:0,c:150},{rar:2,m:24,sg:2,es:0,c:500},{rar:3,m:40,sg:4,es:3,c:2000}][Number(arg)],fam=hub.craftFam||Object.keys(FAM).find(k=>matCount(k)>0);
+   if(!t||!fam||matCount(fam)<t.m||matCount('sigil')<t.sg||matCount('essence')<t.es||player.coins<t.c)break;
+   player.mats[fam]-=t.m;player.mats.sigil-=t.sg;player.mats.essence-=t.es;player.coins-=t.c;heroEvent('craft',1);
+   const it=rollItem(hub.craftSlot,t.rar,player.level+2,fam);giveItem(it);hub.sel=findItem(it.id)?it.id:null;recalcStats();sfx('level');toast(`Crafted ${it.name}!`);break;}
+  case'salvAll':{const lim=Number(arg);let n=0,d=0,c=0;player.inv=player.inv.filter(it=>{if(it.rar<=lim&&!it.up){const v=salvageValue(it);d+=v.dust;c+=v.coins;n++;return false;}return true;});if(n){addMat('dust',d);player.coins+=c;toast(`Salvaged ${n} items: +${d} Forge Dust, +${c} coins`);sfx('coin');}else toast('Nothing to salvage.');break;}
+  case'tal':{const t=TALENTS.find(x=>x.id===arg);if(!t)break;const rk=player.talents[t.id]||0;if(rk>=t.max||talentTotal()-talentSpent()<1)break;player.talents[t.id]=rk+1;recalcStats();sfx('ui');break;}
+  case'respec':if(player.coins>=500){player.coins-=500;player.talents={};recalcStats();toast('Talents reset.');}break;
+  case'pet':player.petActive=arg;recalcStats();petPos={x:player.x,y:player.y};sfx('ui');break;
+  case'claimD':case'claimW':{const w=act==='claimW',g=(w?player.weekly:player.daily).goals[Number(arg)];if(!g||g.claimed||g.prog<g.n)break;g.claimed=true;const r=goalReward(w);giveReward(r);toast(`Reward claimed: ${rewardText(r)}`);break;}
+  case'claimA':{const a=ACH.find(x=>x.id===arg);if(!a||!achReady(a))break;player.ach[a.id]=true;giveReward(a.r);toast(`Achievement unlocked: ${a.n}! ${rewardText(a.r)}`);break;}
+  case'ascend':doAscend();return;
+ }
+ persist();updateHud();renderHub();
+}
+function heroTick(nowMs,dt){
+ petTick(nowMs,dt);towerTick(nowMs);
+ const diff=player.coins-prevCoins;if(diff>0)heroEvent('coin',diff);prevCoins=player.coins;
+ if(nowMs-goalCheckAt>30000){goalCheckAt=nowMs;ensureGoals();}
+}
+
+// ===== Epic boss fights marker end =====
 function tick(t){
  if(!gameOn)return;
  try{
 if(!gameOn)return;if(performance.now()<hitStopUntil){last=t;return;}const elapsed=Math.max(0,(t-last)/1000);last=t;const moveDt=Math.min(.25,elapsed||.016);const dt=Math.min(.08,moveDt);let dx=moveVector.x,dy=moveVector.y;if(keys.KeyW||keys.ArrowUp)dy-=1;if(keys.KeyS||keys.ArrowDown)dy+=1;if(keys.KeyA||keys.ArrowLeft)dx-=1;if(keys.KeyD||keys.ArrowRight)dx+=1;if(performance.now()<dashUntil){player.x=Math.max(22,Math.min(W-22,player.x+dashDir.x*680*moveDt));player.y=Math.max(22,Math.min(H-22,player.y+dashDir.y*680*moveDt));if(particles.length<MAX_PARTICLES)particles.push({x:player.x,y:player.y+12,vx:0,vy:-6,life:.3,color:elem().color,size:3});}else movePlayer(dx,dy,moveDt);const dashBusy=performance.now()<dashReadyAt;if(dashBusy!==lastDashBusy){lastDashBusy=dashBusy;$('dashBtn').disabled=dashBusy;$('touchDash').disabled=dashBusy;}const skillBusy=Date.now()<(player.skillReady||0);if(skillBusy!==lastSkillBusy){lastSkillBusy=skillBusy;$('skillBtn').disabled=skillBusy;$('touchSkill').disabled=skillBusy;}
  // Enemies announce heavy attacks with a danger ring before striking.
  if(!online){for(const m of monsters){if(!m.alive&&m.respawnAt&&Date.now()>m.respawnAt){m.alive=true;m.hp=m.maxHp;m.respawnAt=0;m.nextAttackAt=0;}}}
- const nowMs=Date.now();for(const m of monsters){if(!m.alive)continue;const dist=Math.hypot(player.x-m.x,player.y-m.y);const tier=tierOf(m);if(tier!=='normal'){bossBrain(m,nowMs,dist,tier);if(!m.enraged&&m.hp<=m.maxHp*.5){m.enraged=true;toast(`${m.name} is ENRAGED! It attacks faster and harder!`);screenShake=Math.max(screenShake,10);sfx('warning');burst(m.x,m.y,'#ff3b4f',30);}else if(m.enraged&&m.hp>m.maxHp*.5)m.enraged=false;}if(!m.nextAttackAt)m.nextAttackAt=nowMs+(tier==='boss'?2600:1900);if(dist<(tier==='boss'?300:tier==='mini'?250:210)&&!m.telegraphUntil&&nowMs>=m.nextAttackAt){m.telegraphUntil=nowMs+720;m.lungeAngle=Math.atan2(player.y-m.y,player.x-m.x);addEffect('danger',m.x,m.y,'#ff536d',720,{radius:24,expand:62});sfx('warning');}if(m.telegraphUntil&&nowMs>=m.telegraphUntil){m.telegraphUntil=0;m.nextAttackAt=nowMs+Math.round((tier==='boss'?2500:tier==='mini'?2300:2200)*(m.enraged?.62:1));m.lungeUntil=nowMs+220;if(dist<(tier==='boss'?(BOSS_SCALE[m.type]>=1.85?190:170):tier==='mini'?155:135)){const blocked=nowMs<(player.shieldUntil||0);addEffect('impact',player.x,player.y,'#ff536d',330);sfx('enemy');screenShake=Math.max(screenShake,tier==='boss'?9:tier==='mini'?6:4);if(!blocked)hurtPlayer(Math.max(1,Math.round(m.damage*(m.enraged?1.35:1))-playerDefense()));}}}
- tickCompanion(t);updateBossFx(nowMs,dt);particles=particles.filter(p=>p.life>0);particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt*1.7;});floatingTexts=floatingTexts.filter(x=>x.life>0);floatingTexts.forEach(x=>{x.y-=35*dt;x.life-=dt;});updateNearby();if(t-lastAutosave>5000){lastAutosave=t;persist();}if(t-chatTimer>120){chatTimer=t;if(online)sendNet({type:'move',x:player.x,y:player.y,facing:player.facing,level:player.level});}
+ const nowMs=Date.now();for(const m of monsters){if(!m.alive)continue;const dist=Math.hypot(player.x-m.x,player.y-m.y);const tier=tierOf(m);if(tier!=='normal'){bossBrain(m,nowMs,dist,tier);if(!m.enraged&&m.hp<=m.maxHp*.5){m.enraged=true;toast(`${m.name} is ENRAGED! It attacks faster and harder!`);screenShake=Math.max(screenShake,10);sfx('warning');burst(m.x,m.y,'#ff3b4f',30);}else if(m.enraged&&m.hp>m.maxHp*.5)m.enraged=false;}if(!m.nextAttackAt)m.nextAttackAt=nowMs+(tier==='boss'?2600:1900);if(dist<(tier==='boss'?300:tier==='mini'?250:210)&&!m.telegraphUntil&&nowMs>=m.nextAttackAt){m.telegraphUntil=nowMs+720;m.lungeAngle=Math.atan2(player.y-m.y,player.x-m.x);addEffect('danger',m.x,m.y,'#ff536d',720,{radius:24,expand:62});sfx('warning');}if(m.telegraphUntil&&nowMs>=m.telegraphUntil){m.telegraphUntil=0;m.nextAttackAt=nowMs+Math.round((tier==='boss'?2500:tier==='mini'?2300:2200)*(m.enraged?.62:1));m.lungeUntil=nowMs+220;if(dist<(tier==='boss'?(BOSS_SCALE[m.type]>=1.85?190:170):tier==='mini'?155:135)){const blocked=nowMs<(player.shieldUntil||0);addEffect('impact',player.x,player.y,'#ff536d',330);sfx('enemy');screenShake=Math.max(screenShake,tier==='boss'?9:tier==='mini'?6:4);if(!blocked)hurtPlayer(Math.max(1,Math.round(m.damage*(m.enraged?1.35:1))-defTotal()));}}}
+ updateBossFx(nowMs,dt);heroTick(nowMs,dt);particles=particles.filter(p=>p.life>0);particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt*1.7;});floatingTexts=floatingTexts.filter(x=>x.life>0);floatingTexts.forEach(x=>{x.y-=35*dt;x.life-=dt;});updateNearby();if(t-lastAutosave>5000){lastAutosave=t;persist();}if(t-chatTimer>120){chatTimer=t;if(online)sendNet({type:'move',x:player.x,y:player.y,facing:player.facing,level:player.level});}
  }catch(error){
   console.error('Elemental Frontier simulation recovered from an update error:',error);
   if(player){
@@ -702,8 +998,8 @@ if(!gameOn)return;if(performance.now()<hitStopUntil){last=t;return;}const elapse
  }
 }
 // Keyboard and buttons
-window.addEventListener('keydown',e=>{const tag=(e.target&&e.target.tagName)||'';if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'){if(e.code==='Escape')e.target.blur();return;}if(e.code==='Escape'&&!$('modalOverlay').classList.contains('hidden')){closeModal();return;}if(!gameOn||!$('modalOverlay').classList.contains('hidden'))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==='Space')doAttack();if(e.code==='ShiftLeft'||e.code==='ShiftRight')doDash();if(e.code==='KeyQ')doSkill();if(e.code==='KeyE')interact();if(e.code==='KeyH')usePotion();if(e.code==='Escape'&&$('modalOverlay').classList.contains('hidden'))openMenu();});window.addEventListener('keyup',e=>{keys[e.code]=false;});
-$('attackBtn').onclick=doAttack;$('skillBtn').onclick=doSkill;$('interactBtn').onclick=interact;$('touchAttack').onclick=doAttack;$('touchSkill').onclick=doSkill;$('touchInteract').onclick=interact;$('dashBtn').onclick=doDash;$('touchDash').onclick=doDash;
+window.addEventListener('keydown',e=>{const tag=(e.target&&e.target.tagName)||'';if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'){if(e.code==='Escape')e.target.blur();return;}if(e.code==='Escape'&&!$('modalOverlay').classList.contains('hidden')){closeModal();return;}if(!gameOn||!$('modalOverlay').classList.contains('hidden'))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==='Space')doAttack();if(e.code==='ShiftLeft'||e.code==='ShiftRight')doDash();if(e.code==='KeyQ')doSkill();if(e.code==='KeyE')interact();if(e.code==='KeyH')usePotion();if(e.code==='KeyI')openHub();if(e.code==='Escape'&&$('modalOverlay').classList.contains('hidden'))openMenu();});window.addEventListener('keyup',e=>{keys[e.code]=false;});
+$('hubFab').onclick=()=>openHub();$('attackBtn').onclick=doAttack;$('skillBtn').onclick=doSkill;$('interactBtn').onclick=interact;$('touchAttack').onclick=doAttack;$('touchSkill').onclick=doSkill;$('touchInteract').onclick=interact;$('dashBtn').onclick=doDash;$('touchDash').onclick=doDash;
 $('menuBtn').onclick=openMenu;$('questBtn').onclick=openQuests;$('mapBtn').onclick=openMap;
 $('modalOverlay').addEventListener('click',e=>{if(e.target===$('modalOverlay'))closeModal();});
 // Virtual joystick
