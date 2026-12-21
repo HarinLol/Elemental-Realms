@@ -11,6 +11,9 @@ For Render, use a Node Web Service with start command `npm start`.
 
 ## Fixes in this update
 
+- **Player invisible / game frozen on some phones:** older Android browsers lack `CanvasRenderingContext2D.roundRect`. Drawing the player threw an error that killed the render loop, so the screen froze with no player or minimap. Added a polyfill, and the render loop now survives a bad frame instead of stopping.
+- Mobile HUD no longer clips HP/XP numbers or collides with the top-right buttons on narrow screens or with large system font sizes; toast messages sit below the HUD.
+
 - Movement now accounts for longer frame delays on slower phones instead of discarding almost all elapsed time.
 - Combat and particle simulation still use a bounded frame step to prevent large physics jumps.
 - The canvas renderer starts only when the adventure starts, and stops when returning to the title screen or when the page is hidden.
