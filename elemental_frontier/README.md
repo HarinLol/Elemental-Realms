@@ -9,11 +9,27 @@ Keep these files together in the repository root:
 
 For Render, use a Node Web Service with start command `npm start`.
 
+## Bug-fix pass
+
+- **Flickering/disappearing player, minimap and icons on phones:** caused by the `desynchronized` canvas option showing frames before they finished drawing. Removed.
+- **Phone menus cut off:** the Game Menu was taller than the visible screen so "Resume game" was hidden. Menus now use the true visible height, the menu buttons are two columns, and the action buttons stay pinned at the bottom.
+
+- Chat and name fields: Space and letter keys (Q/E/WASD) no longer trigger game actions while typing, so you can type spaces in chat and when renaming. Game hotkeys are also ignored while a menu is open; Esc closes menus.
+- Exit to title then "Enter the frontier" no longer starts a new game and wipes your save when the page opened with no save. The title screen now refreshes after exiting.
+- Treasure chests stay opened across reloads (stored as `openedChests` in the save) and reset correctly when starting a new adventure.
+- The "V2 unlocked!" toast no longer repeats on every kill or chest while at Element Lv. 50 (same for the other evolution toasts).
+- Skill: a miss ("No monsters close enough") no longer burns the 5-second cooldown, and the SKILL button re-enables when the cooldown ends instead of staying greyed out.
+- Multiplayer: remote players' attack and cast animations are no longer wiped by the periodic position update; element/outfit/name changes now sync to others, with no false "joined the frontier" toast.
+- Server: a malformed URL (e.g. `/%`) no longer crashes the process; only `index.html` is served (not `server.js`/`package.json`); chat is rate-limited.
+- Sound setting reads/writes are safe when browser storage is blocked.
+- 30 FPS Potato Mode cap no longer drops to ~20 FPS on 60 Hz screens because of frame-time jitter.
+- Previous fixes kept: `roundRect` polyfill for older Android browsers, render loop survives a bad frame, and the mobile HUD no longer clips.
+
 ## Rendering and visual updates
 
 - Mobile canvas now uses the device pixel ratio, capped at 2x on low-end phones and 2.5x elsewhere. This removes the old 1x low-end rendering that made the game look soft or blurry.
 - The mobile low-end frame pacing remains capped around 30 FPS to help control heat and lag.
-- The canvas uses an opaque, desynchronized 2D context where supported to reduce compositing work.
+- The canvas uses an opaque 2D context. (The earlier `desynchronized` option was removed: on some Android phones it showed half-drawn frames, so the player, minimap and object icons flickered in and out.)
 - HUD backdrop blur was removed to lower GPU cost while retaining the same dark panel style.
 - Tree positions are precomputed once instead of recalculating biome-distance checks every frame.
 - Central lake ripples and coastal reflections now animate on mobile too, using simple line drawing rather than heavy blur effects.

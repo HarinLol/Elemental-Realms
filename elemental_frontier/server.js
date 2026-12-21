@@ -99,8 +99,7 @@ function handleMessage(client, text) {
     player.outfit = String(msg.outfit || player.outfit).slice(0, 20);
     player.element = safeText(msg.element, 14);
     if (Number.isFinite(Number(msg.level))) player.level = Math.max(1, Math.floor(Number(msg.level)));
-    broadcast({ type: 'playerJoined', player: publicPlayer(player) }, client.id);
-    return;
+    return; // the periodic 'players' broadcast carries the updated profile
   }
   if (msg.type === 'move') {
     const x = Number(msg.x), y = Number(msg.y);
@@ -154,6 +153,9 @@ function handleMessage(client, text) {
   }
   if (msg.type === 'chat') {
     const text = safeText(msg.text, 100);
+    const nowChat = Date.now();
+    if (nowChat - (client._lastChat || 0) < 600) return;
+    client._lastChat = nowChat;
     if (text) broadcast({ type: 'chat', playerId: client.id, name: player.name, text, at: Date.now() });
   }
 }
@@ -177,8 +179,10 @@ function consumeFrames(client, chunk) {
 }
 
 const server = http.createServer((req, res) => {
-  const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  let urlPath;
+  try { urlPath = decodeURIComponent((req.url || '/').split('?')[0]); } catch { res.writeHead(400); return res.end('Bad request'); }
   const requested = urlPath === '/' ? '/index.html' : urlPath;
+  if (requested !== '/index.html') { res.writeHead(404); return res.end('Not found'); }
   const filePath = path.normalize(path.join(ROOT, requested));
   if (!filePath.startsWith(ROOT + path.sep) && filePath !== ROOT) { res.writeHead(403); return res.end('Forbidden'); }
   fs.readFile(filePath, (err, content) => {
