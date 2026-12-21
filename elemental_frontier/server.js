@@ -25,11 +25,24 @@ const MONSTER_SEEDS = [
  ['m17','Storm Hawk','stormhawk',3240,1360,860,34,175],['m18','Prism Crab','crystalcrab',3370,2020,1120,40,210],
  ['m19','Tide Serpent','tideSerpent',420,2090,1250,42,230],['m20','Magma Troll','magmaTroll',2180,2070,1480,48,280],
  ['m21','Night Stalker','shadowStalker',1540,2070,1380,46,270],['m22','Crystal Guardian','crystalGuardian',3020,1110,3600,68,650],
- ['m23','Cinder Drake','emberDrake',3450,1570,5200,82,950],['m24','Abyssal Behemoth','abyssalBehemoth',1090,2220,6800,94,1200]
+ ['m23','Cinder Drake','emberDrake',3450,1570,5200,82,950],['m24','Abyssal Behemoth','abyssalBehemoth',1090,2220,6800,94,1200],
+  // Mini bosses
+ ['e1','Slime King','slime',1020,860,700,16,160,'mini'],['e2','Alpha Wildfang','wolf',820,1560,1100,24,220,'mini'],
+ ['e3','Granite Colossus','golem',1700,1080,2000,38,360,'mini'],['e4','Warlord Brute','brute',280,1480,2400,42,420,'mini'],
+ ['e5','Brightmare Wisp','wisp',2300,620,3000,48,480,'mini'],['e6','Frostfang Alpha','frostjaw',2760,520,3200,50,520,'mini'],
+ ['e7','Elder Sandwyrm','sandwyrm',2850,1300,3400,56,560,'mini'],['e8','Tempest Roc','stormhawk',3100,1780,3300,52,540,'mini'],
+ ['e9','Tide Matriarch','tideSerpent',260,1860,3800,60,600,'mini'],['e10','Cinder Warbeast','magmaTroll',2450,2260,4400,70,700,'mini'],
+ ['e11','Night Terror','shadowStalker',1300,2250,4200,68,680,'mini'],['e12','Pyre Emberfox','emberfox',2400,260,2800,46,500,'mini'],
+  // New bosses
+ ['b1','Glacier Titan','frostTitan',2900,720,4200,72,750,'boss'],['b2','Dune Pharaoh','pharaoh',2900,1700,5600,80,900,'boss'],
+ ['b3','Leviathan Kraken','kraken',700,1960,6200,88,1050,'boss'],['b4','Inferno Overlord','infernoLord',2750,2150,8000,100,1400,'boss'],
+ ['b5','Void Sovereign','voidSovereign',1800,1900,12000,120,2500,'boss']
 ];
+const LEGACY_BOSSES = ['boss','crystalGuardian','emberDrake','abyssalBehemoth'];
+const RESPAWN_MS = { normal: 12000, mini: 40000, boss: 90000 };
 function freshMonsters() {
-  return MONSTER_SEEDS.map(([id,name,type,x,y,maxHp,damage,coins]) => ({
-    id, name, type, x, y, maxHp, hp: maxHp, damage, coins, alive: true, respawnAt: 0
+  return MONSTER_SEEDS.map(([id,name,type,x,y,maxHp,damage,coins,tier]) => ({
+    id, name, type, x, y, maxHp, hp: maxHp, damage, coins, tier: tier || (LEGACY_BOSSES.includes(type) ? 'boss' : 'normal'), alive: true, respawnAt: 0
   }));
 }
 let monsters = freshMonsters();
@@ -132,7 +145,7 @@ function handleMessage(client, text) {
       hitTargets.push(mob.id);
       if (mob.hp <= 0) {
         mob.alive = false;
-        mob.respawnAt = now + 12000;
+        mob.respawnAt = now + (RESPAWN_MS[mob.tier] || 12000);
         // Reward everyone who helped, plus nearby allies fighting alongside them.
         const recipients = new Set(monsterContributors.get(mob.id) || []);
         for (const [pid, teammate] of players) {
@@ -141,7 +154,7 @@ function handleMessage(client, text) {
         const xp = Math.max(100, mob.damage * 14) + Math.floor((player.level || 1) * 3);
         for (const pid of recipients) {
           const recipient = clients.get(pid);
-          if (recipient) send(recipient, { type: 'reward', monsterId: mob.id, coins: mob.coins, xp, elementXp: 1, shared: true });
+          if (recipient) send(recipient, { type: 'reward', monsterId: mob.id, monsterName: mob.name, tier: mob.tier, coins: mob.coins, xp, elementXp: mob.tier === 'boss' ? 6 : mob.tier === 'mini' ? 3 : 1, shared: true });
         }
       }
       broadcast({ type: 'monsterUpdate', monster: mob });

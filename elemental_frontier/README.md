@@ -9,6 +9,15 @@ Keep these files together in the repository root:
 
 For Render, use a Node Web Service with start command `npm start`.
 
+## Bosses and mini bosses
+
+- **12 mini bosses** (gold ring, ★ label, 1.4x size): Slime King, Alpha Wildfang, Granite Colossus, Warlord Brute, Brightmare Wisp, Frostfang Alpha, Elder Sandwyrm, Tempest Roc, Tide Matriarch, Cinder Warbeast, Night Terror, Pyre Emberfox. Respawn 40s, bonus coins, 40% chance of a potion, extra element XP.
+- **5 new bosses** with their own designs (red ring, ☠ label): Glacier Titan (Frostfall), Dune Pharaoh (Sunscar Dunes), Leviathan Kraken (Tideglass), Inferno Overlord (Ashen Reach) and the final Void Sovereign (12,000 HP, centre-south). Together with the 4 existing bosses there are 9. Respawn 90s, big bonus coins, 2 potions, 6 element XP.
+- **Enrage:** at 50% HP any mini boss or boss attacks about 60% faster and hits 35% harder, with a warning toast and a red health bar.
+- Bosses have a larger aggro and attack range, and a health bar appears at the top of the screen when one is within range.
+- Map: bosses and mini bosses show on the minimap and the Frontier Map (⭐ / ☠️). New **Boss Hunter** quest (defeat 3, reward 600 coins + 2 potions).
+- Multiplayer: the server has the same monsters, tiers, respawn times and loot.
+
 ## Bug-fix pass
 
 - **Flickering/disappearing player, minimap and icons on phones:** caused by the `desynchronized` canvas option showing frames before they finished drawing. Removed.
